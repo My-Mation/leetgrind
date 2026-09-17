@@ -278,3 +278,28 @@ Stage Summary:
   3. Topic tags now smaller (text-[9px]) with names showing; primary topic gets prominent colored chip
   4. SolvedHistoryPanel organized with sort dropdown + difficulty grouping (EASY/MEDIUM/HARD sections with counts) + default by-problem-# order
 - For My_Mation: calendar now correctly shows 0 submissions today (was 128); solved history can be sorted 4 ways with difficulty-grouped view; suggestions are less cluttered with primary topic prominent
+
+---
+Task ID: 8
+Agent: main (Z.ai Code)
+Task: Remove colored accent bars + hover effects + add tile spacing + remove SolvedHistory from Overview
+
+Work Log:
+- Removed left accent bar (the colored vertical strip) from SuggestionCard — was added in previous redesign, user wants it gone
+- Removed all hover effects from SuggestionCard:
+  - hover:border-primary/40 (border color change on hover)
+  - hover:bg-card/60 (background highlight on hover)
+  - hover:shadow-lg + hover:shadow-primary/5 (drop shadow on hover)
+  - group-hover:text-primary on title
+  Now cards have a static border-border/40 with no visual change on hover (actions still appear via opacity-0 → group-hover:opacity-100)
+- Also removed the border from the primary topic chip (kept the tinted background only — less visual noise)
+- Increased grid gap in all 3 suggestion cluster grids: gap-3 (12px) → gap-5 (20px). Verified via getComputedStyle: gap = 20px.
+- Removed SolvedHistoryPanel from OverviewPanel (removed import + JSX). The panel is still accessible via the Problems tab with the solved=true filter, and via the existing "browse all" link in RecentActivity (which routes to Problems tab).
+- Lint clean
+
+Stage Summary:
+- 4 user-reported changes all applied and browser-verified:
+  1. ✅ No colored side bars on suggestion cards (0 cards with .absolute.left-0 accent)
+  2. ✅ No hover border/background/shadow highlight on cards
+  3. ✅ Tile spacing increased from 12px → 20px (gap-3 → gap-5)
+  4. ✅ SolvedHistoryPanel removed from Overview (still accessible via Problems tab + solved filter)

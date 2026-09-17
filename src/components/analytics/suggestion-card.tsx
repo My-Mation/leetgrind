@@ -79,16 +79,10 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
 
   return (
     <div
-      className="group relative rounded-lg border border-border/60 bg-card/40 hover:border-primary/40 transition-all hover:bg-card/60 hover:shadow-lg hover:shadow-primary/5 cursor-default overflow-hidden"
+      className="group relative rounded-lg border border-border/40 bg-card/40 transition-colors cursor-default overflow-hidden"
       onClick={() => setOpen((o) => !o)}
     >
-      {/* Score ring (left accent bar) */}
-      <div
-        className="absolute left-0 top-0 bottom-0 w-1"
-        style={{ background: scoreColor }}
-      />
-
-      <div className="p-3.5 pl-4 space-y-2.5">
+      <div className="p-3.5 space-y-2.5">
         {/* Header: ID + difficulty + score */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -105,18 +99,17 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
               {/* Primary topic — the most important tag */}
               {s.topicTags[0] && (
                 <span
-                  className="text-[9px] font-mono-num px-1 py-0.5 rounded border"
+                  className="text-[9px] font-mono-num px-1 py-0.5 rounded"
                   style={{
                     color: "var(--primary)",
-                    borderColor: "color-mix(in oklch, var(--primary) 30%, var(--border))",
-                    background: "color-mix(in oklch, var(--primary) 6%, transparent)",
+                    background: "color-mix(in oklch, var(--primary) 8%, transparent)",
                   }}
                 >
                   {s.topicTags[0].name}
                 </span>
               )}
             </div>
-            <div className="text-sm font-medium leading-tight line-clamp-2 group-hover:text-primary transition-colors">
+            <div className="text-sm font-medium leading-tight line-clamp-2">
               {s.title}
             </div>
           </div>

@@ -177,7 +177,7 @@ export function SuggestionsPanel() {
             no recent topic activity — solve something first
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {d.stayInLane.map((s) => (
               <SuggestionCard key={s.slug} s={s} />
             ))}
@@ -194,7 +194,7 @@ export function SuggestionsPanel() {
           count={d.fillGap.length}
           color="oklch(0.78 0.18 160)"
         />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {d.fillGap.map((s) => (
             <SuggestionCard key={s.slug} s={s} />
           ))}
@@ -210,7 +210,7 @@ export function SuggestionsPanel() {
           count={d.stretch.length}
           color="oklch(0.65 0.22 25)"
         />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {d.stretch.map((s) => (
             <SuggestionCard key={s.slug} s={s} />
           ))}
