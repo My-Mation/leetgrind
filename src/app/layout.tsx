@@ -4,6 +4,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/providers";
 import { ThemeInjector } from "@/components/theme-injector";
+import { OnboardingGate } from "@/components/onboarding/onboarding-gate";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,9 +36,11 @@ export default function RootLayout({
       >
         <Providers>
           <ThemeInjector />
-          {children}
+          <OnboardingGate>
+            {children}
+          </OnboardingGate>
+          <Toaster />
         </Providers>
-        <Toaster />
       </body>
     </html>
   );

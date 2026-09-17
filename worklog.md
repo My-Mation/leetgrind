@@ -520,3 +520,44 @@ Stage Summary:
 - The AI page has: assessment card, insights list, recommendations grid (do next/avoid/focus), study plan (this week/this month), AI-suggested problems grid, stub mode notice
 - Overview and Suggestions tabs are now cleaner (AI content removed)
 - When user solves a problem (mark-solved on suggestion card), the LLM update trigger fires 1 prompt, and next time they visit the AI tab, the data-changed banner shows + fresh response is fetched
+
+---
+Task ID: 15
+Agent: main (Z.ai Code)
+Task: Animated onboarding questionnaire (10 questions) with Google login + Leetcode username + goals setup
+
+Work Log:
+- Added onboarding state to Zustand store: onboardingComplete (boolean), userProfile (UserProfile with name, email, googleLoggedIn, primaryGoal, timeline, difficultyFocus, focusTopics, experienceLevel). Both persisted to localStorage.
+- Built OnboardingWizard component (src/components/onboarding/onboarding-wizard.tsx):
+  - 10-step animated questionnaire using framer-motion AnimatePresence
+  - Slide-in/slide-out transitions between steps (x: 30 → 0 → -30, duration 0.25s)
+  - Progress bar at top showing step X/9 + percentage
+  - Steps:
+    1. Welcome (logo + "Welcome to leetgrid" + "takes 30 seconds" + continue)
+    2. Name input ("What should we call you?")
+    3. Google login (mock "Continue with Google" button with Google logo SVG, or skip; stores name + simulated email)
+    4. Leetcode username ("What's your Leetcode username?" — case-sensitive, triggers sync on finish)
+    5. Experience level (Beginner / Intermediate / Advanced — option cards)
+    6. Daily target (slider 1-10/day with labels casual/serious/grind)
+    7. Primary goal (Crack interviews / Contest prep / Learn CS fundamentals / Stay sharp — 2x2 grid)
+    8. Timeline (1 month / 3 months / 6 months / 1 year — option cards)
+    9. Difficulty focus (Easy-heavy / Medium-heavy / Hard-heavy / Balanced — option cards)
+    10. Summary ("Your plan" — shows all selections + "start grinding" button)
+  - Navigation: back/continue buttons, continue disabled until valid input
+  - On finish: sets username (triggers sync), sets dailyTarget, saves userProfile, marks onboarding complete
+  - Syncs Leetcode profile on finish (shows "syncing..." spinner during sync)
+- Built OnboardingGate component (src/components/onboarding/onboarding-gate.tsx):
+  - Checks onboardingComplete from store
+  - Uses mounted check (useEffect + useState) to avoid SSR/hydration flash
+  - Shows OnboardingWizard if not complete, shows children if complete
+- Wired OnboardingGate into layout.tsx — wraps {children} so the wizard shows on first visit instead of the main app
+- Google login is a mock (stores name + simulated email). Labeled "mock login — when Google OAuth is configured, this will use real authentication."
+- Verified end-to-end: cleared localStorage → opened app → wizard appeared → went through all 10 steps → clicked "start grinding" → sync triggered → main dashboard appeared with 6 tabs
+- Lint clean
+
+Stage Summary:
+- First-time users now see an animated 10-question onboarding wizard before the main app
+- Collects: name, Google login (mock), Leetcode username, experience level, daily target, primary goal, timeline, difficulty focus
+- On completion: syncs Leetcode profile, sets daily target, saves user profile to localStorage, shows main dashboard
+- On subsequent visits: onboarding is skipped (onboardingComplete flag in localStorage)
+- The collected preferences (goal, timeline, difficulty, experience) are stored in userProfile and can be passed to the LLM context for personalized AI insights
