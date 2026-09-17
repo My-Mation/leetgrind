@@ -263,3 +263,162 @@ export function useHint(slug: string | undefined) {
     enabled: !!slug,
   });
 }
+
+// ---- Calendar heatmap ----
+
+export interface CalendarDay {
+  date: string;
+  count: number;
+  recent: number;
+  pasted: number;
+  extension: number;
+}
+export interface CalendarResp {
+  username: string;
+  days: CalendarDay[];
+  totalInWindow: number;
+  activeDays: number;
+  maxInDay: number;
+  windowDays: number;
+}
+
+export function useCalendar(username: string | undefined, days = 365) {
+  return useQuery({
+    queryKey: ["calendar", username, days],
+    queryFn: async () => {
+      if (!username) throw new Error("no username");
+      const r = await fetch(
+        `/api/calendar?username=${encodeURIComponent(username)}&days=${days}`
+      );
+      if (!r.ok) throw new Error("calendar fetch failed");
+      return (await r.json()) as CalendarResp;
+    },
+    enabled: !!username,
+  });
+}
+
+// ---- Mastery estimate ----
+
+export interface MasteryTopic {
+  slug: string;
+  name: string;
+  level: "novice" | "developing" | "proficient" | "mastered";
+  solved: number;
+  total: number;
+  masteryNeeded: number;
+  remaining: number;
+  daysAtTarget: number | null;
+  masteryPct: number;
+  leetcodeLevel: string | null;
+}
+export interface MasteryResp {
+  username: string;
+  dailyTarget: number;
+  masteryThreshold: number;
+  topics: MasteryTopic[];
+  overall: {
+    totalProblems: number;
+    totalSolved: number;
+    masteryNeeded: number;
+    remaining: number;
+    daysAtTarget: number;
+    masteryPct: number;
+    mastered: number;
+    proficient: number;
+    developing: number;
+    novice: number;
+    totalTopics: number;
+  };
+}
+
+export function useMastery(username: string | undefined, dailyTarget: number) {
+  return useQuery({
+    queryKey: ["mastery", username, dailyTarget],
+    queryFn: async () => {
+      if (!username) throw new Error("no username");
+      const r = await fetch(
+        `/api/mastery?username=${encodeURIComponent(username)}&dailyTarget=${dailyTarget}`
+      );
+      if (!r.ok) throw new Error("mastery fetch failed");
+      return (await r.json()) as MasteryResp;
+    },
+    enabled: !!username,
+  });
+}
+
+// ---- Goals ----
+
+export interface Goal {
+  id: string;
+  kind: string;
+  target: number;
+  scope: string | null;
+  label: string | null;
+  deadline: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  current: number;
+  pct: number;
+  completed: boolean;
+  remaining: number;
+}
+export interface GoalsResp {
+  username: string;
+  goals: Goal[];
+  availableKinds: string[];
+}
+
+export function useGoals(username: string | undefined) {
+  return useQuery({
+    queryKey: ["goals", username],
+    queryFn: async () => {
+      if (!username) throw new Error("no username");
+      const r = await fetch(`/api/goals?username=${encodeURIComponent(username)}`);
+      if (!r.ok) throw new Error("goals fetch failed");
+      return (await r.json()) as GoalsResp;
+    },
+    enabled: !!username,
+  });
+}
+
+export function useCreateGoal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      username: string;
+      kind: string;
+      target: number;
+      scope?: string | null;
+      label?: string | null;
+      deadline?: string | null;
+    }) => {
+      const r = await fetch("/api/goals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error ?? "create failed");
+      return data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["goals", vars.username] });
+    },
+  });
+}
+
+export function useDeleteGoal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ username, id }: { username: string; id: string }) => {
+      const r = await fetch(`/api/goals?username=${encodeURIComponent(username)}&id=${id}`, {
+        method: "DELETE",
+      });
+      if (!r.ok) throw new Error("delete failed");
+      return r.json();
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["goals", vars.username] });
+    },
+  });
+}

@@ -2,12 +2,18 @@
 
 import { useAppStore } from "@/store/useAppStore";
 import { useProfile } from "@/lib/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { TopicHeatmap } from "./topic-heatmap";
 import { MasteryBars } from "./mastery-bars";
 import { RecentActivity } from "./recent-activity";
+import { CalendarHeatmap } from "./calendar-heatmap";
+import { ProgressChart } from "./progress-chart";
+import { MasteryPanel } from "./mastery-panel";
+import { GoalsPanel } from "./goals-panel";
+import { AchievementsPanel } from "./achievements-panel";
+import { DifficultyDonut } from "./difficulty-donut";
 import { Trophy, Flame, Target, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +45,7 @@ function StatCard({
           </div>
           <div
             className="flex items-center justify-center h-8 w-8 rounded-md border"
-            style={{ background: `${color}15`, borderColor: `${color}40` }}
+            style={{ background: `color-mix(in oklch, ${color} 12%, transparent)`, borderColor: `color-mix(in oklch, ${color} 35%, var(--border))` }}
           >
             <Icon className="h-4 w-4" style={{ color }} />
           </div>
@@ -109,28 +115,28 @@ export function OverviewPanel() {
           label="Total Solved"
           value={d.stats.total}
           total={3200}
-          color="oklch(0.78 0.18 160)"
+          color="var(--primary)"
           icon={Trophy}
         />
         <StatCard
           label="Easy"
           value={d.stats.easy}
           total={easyTotal}
-          color="oklch(0.78 0.18 160)"
+          color="var(--dev-success)"
           icon={Target}
         />
         <StatCard
           label="Medium"
           value={d.stats.medium}
           total={medTotal}
-          color="oklch(0.82 0.16 80)"
+          color="var(--dev-warn)"
           icon={TrendingUp}
         />
         <StatCard
           label="Hard"
           value={d.stats.hard}
           total={hardTotal}
-          color="oklch(0.65 0.22 25)"
+          color="var(--dev-danger)"
           icon={Flame}
         />
       </div>
@@ -153,17 +159,40 @@ export function OverviewPanel() {
           active: <span className="text-foreground">{d.totalActiveDays}d</span>
         </Badge>
         <Badge variant="outline" className="font-mono-num gap-1.5">
+          reputation: <span className="text-foreground">{d.reputation}</span>
+        </Badge>
+        <Badge variant="outline" className="font-mono-num gap-1.5">
           topics touched:{" "}
           <span className="text-foreground">{d.topicBadges.length}</span>
         </Badge>
       </div>
 
-      {/* Heatmap + Recent */}
+      {/* Calendar heatmap — full width */}
+      <CalendarHeatmap />
+
+      {/* Progress + Difficulty donut */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2">
+          <ProgressChart />
+        </div>
+        <DifficultyDonut />
+      </div>
+
+      {/* Mastery panel — full width */}
+      <MasteryPanel />
+
+      {/* Topic heatmap + Recent activity */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2">
           <TopicHeatmap topicBadges={d.topicBadges} />
         </div>
         <RecentActivity recent={d.recent} />
+      </div>
+
+      {/* Goals + Achievements */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <GoalsPanel />
+        <AchievementsPanel />
       </div>
 
       {/* Mastery bars */}

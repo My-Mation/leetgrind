@@ -1,10 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { useProfile, useSuggestions } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Terminal, Github, Radio } from "lucide-react";
-import { useEffect } from "react";
+import { ThemePicker } from "@/components/theme-picker";
 
 export function Header() {
   const username = useAppStore((s) => s.username);
@@ -66,6 +67,10 @@ export function Header() {
               </span>
             </Badge>
           )}
+          {/* Theme picker */}
+          <div className="hidden sm:block">
+            <ThemePicker compact />
+          </div>
         </div>
       </div>
     </header>

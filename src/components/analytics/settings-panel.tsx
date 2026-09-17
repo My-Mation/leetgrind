@@ -14,6 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { ThemePicker } from "@/components/theme-picker";
+import { THEMES } from "@/lib/themes";
 import {
   Database,
   Download,
@@ -23,6 +25,8 @@ import {
   Loader2,
   ExternalLink,
   Terminal,
+  Palette,
+  Check,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -136,6 +140,27 @@ export function SettingsPanel() {
               onCheckedChange={setAutoPoll}
             />
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Theme picker — full grid */}
+      <Card className="bg-card/40 border-border/60">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
+            <Palette className="h-4 w-4 text-primary" />
+            color scheme
+            <span className="text-muted-foreground text-xs font-normal ml-1">
+              {THEMES.length} themes · saved locally
+            </span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 pt-0">
+          <ThemePicker />
+          <ThemeGrid />
+          <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
+            All palettes use muted chroma (no neon). Switch instantly — picked
+            theme is saved to localStorage and applied across all tabs.
+          </p>
         </CardContent>
       </Card>
 
@@ -307,6 +332,80 @@ Content-Type: application/json
           </pre>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+// Visual theme grid — shows all 30 themes as clickable swatches
+function ThemeGrid() {
+  const themeId = useAppStore((s) => s.themeId);
+  const setThemeId = useAppStore((s) => s.setThemeId);
+  const GROUPS = [
+    "Minimal",
+    "Dark Neutral",
+    "Dark Tinted",
+    "Light Neutral",
+    "Light Tinted",
+    "Colorful",
+  ] as const;
+  return (
+    <div className="space-y-3">
+      {GROUPS.map((g) => {
+        const themes = THEMES.filter((t) => t.group === g);
+        if (themes.length === 0) return null;
+        return (
+          <div key={g} className="space-y-1.5">
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono-num">
+              {g}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">
+              {themes.map((t) => {
+                const selected = t.id === themeId;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setThemeId(t.id)}
+                    className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-left transition-all hover:scale-[1.02] ${
+                      selected
+                        ? "border-primary bg-primary/10"
+                        : "border-border/40 hover:border-primary/40 bg-muted/10"
+                    }`}
+                    title={t.description}
+                  >
+                    {/* Swatch: 4 mini-cells showing bg/card/primary/chart1 */}
+                    <div
+                      className="flex shrink-0 h-6 w-6 rounded overflow-hidden border border-border/40"
+                      style={{ background: t.colors.background }}
+                    >
+                      <div
+                        className="flex-1"
+                        style={{ background: t.colors.card }}
+                      />
+                      <div
+                        className="flex-1"
+                        style={{ background: t.colors.primary }}
+                      />
+                      <div
+                        className="flex-1"
+                        style={{ background: t.colors.chart2 }}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10px] font-mono-num text-foreground/90 truncate flex items-center gap-1">
+                        {t.name}
+                        {selected && <Check className="h-2.5 w-2.5 text-primary" />}
+                      </div>
+                      <div className="text-[9px] text-muted-foreground truncate">
+                        {t.mode}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

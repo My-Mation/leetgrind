@@ -66,6 +66,24 @@ model UserSync {
   topicStats       TopicStat[]
   solvedMarkers    SolvedMarker[]
   syncLogs         SyncLog[]
+  goals            Goal[]
+}
+
+model Goal {
+  id          String    @id @default(cuid())
+  userSyncId  String
+  userSync    UserSync  @relation(fields: [userSyncId], references: [id], onDelete: Cascade)
+  kind        String    // TOTAL_SOLVED | EASY_COUNT | MEDIUM_COUNT | HARD_COUNT | TOPIC_COUNT | TOPICS_TOUCHED
+  target      Int
+  scope       String    @default("") // for TOPIC_COUNT goals: the topic slug; "" otherwise
+  label       String?   // optional display label
+  deadline    DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([userSyncId, kind, scope])
+  @@index([userSyncId])
 }
 
 model TopicStat {

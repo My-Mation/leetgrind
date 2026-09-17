@@ -72,3 +72,50 @@ Stage Summary:
 - All suggestion factors produce a visible breakdown so the user sees WHY each problem was suggested
 - LLM endpoint returns structured stub; POST hook reserved for future real LLM integration
 - /api/ingest endpoint ready for future browser extension to push full solved-problem list
+
+---
+Task ID: 3
+Agent: main (Z.ai Code)
+Task: Remove neon colors, add 30 named themes, add calendar heatmap, progress chart, days-to-master estimate, goals, achievements, and difficulty donut
+
+Work Log:
+- Removed the neon emerald/amber/rose color scheme from globals.css default dark theme
+- Created src/lib/themes.ts with 30 named color schemes grouped into 6 categories:
+  - Minimal (3): Monochrome Light, Monochrome Dark, Paper
+  - Dark Neutral (5): Slate (default), Graphite, Noir, Midnight, Obsidian
+  - Dark Tinted (5): Forest, Dusk, Deep Sea, Cocoa, Twilight
+  - Light Neutral (4): Linen, Mist, Cloud, Pearl
+  - Light Tinted (4): Sage Light, Sand, Ivory, Sakura
+  - Colorful (9): Autumn, Ocean, Sunset, Meadow, Violet Dream, Terracotta, Mint, Cyber, Aurora
+- All palettes use muted OKLCH chroma (≤0.12) — no neon anywhere
+- Added ThemeInjector component that applies theme CSS variables inline on <html> at runtime (overrides globals.css :root and .dark rules)
+- Added ThemePicker compact dropdown in Header + full-size grid in Settings
+- Removed hardcoded `className="dark"` from layout.tsx — theme is now controlled by injector
+- Added `themeId` and `dailyTarget` to Zustand store with localStorage persistence
+- Added Goal model to Prisma schema (kind, target, scope, label, deadline, completedAt) with unique constraint on [userSyncId, kind, scope]; made scope non-null with default ""
+- Created API routes:
+  - /api/calendar — per-day solve counts (from SolvedMarkers) for the GitHub-style heatmap
+  - /api/mastery — per-topic estimate of days-to-master based on daily target rate (mastery = 70% of topic problems solved)
+  - /api/goals — GET (list with progress), POST (create), DELETE
+- Added TanStack Query hooks: useCalendar, useMastery, useGoals, useCreateGoal, useDeleteGoal
+- Built new dashboard components:
+  - CalendarHeatmap — 53-week × 7-day grid, color-coded by solve count with month labels + DOW legend
+  - ProgressChart — Recharts AreaChart of cumulative solves over time
+  - MasteryPanel — overall summary (overall %, remaining, estimated time, topics mastered) + slider for daily target (1-10/day) + per-topic breakdown
+  - GoalsPanel — list existing goals with progress bars + quick presets (200/500 solves, 100 easy/medium, 50 hard, 30 topics) + custom goal form
+  - AchievementsPanel — 19 auto-computed achievements (first-solve, centurion, double-century, 500-club, four-digit, hardened, hardcore, well-rounded, topic-explorer, polyglot, comprehensive, topic-master, grandmaster, reputed, climber, top-100k) with tier badges (bronze/silver/gold/platinum) and progress bars for locked ones
+  - DifficultyDonut — Recharts PieChart showing easy/medium/hard split with center total
+- Restructured OverviewPanel to include all new components in a logical layout:
+  Stat cards → inline badges → Calendar heatmap → Progress + Difficulty donut → Mastery panel → Topic heatmap + Recent activity → Goals + Achievements → Skill mastery bars
+- Fixed Dow → DOW typo in calendar-heatmap.tsx (was breaking the page)
+- Fixed Prisma composite-unique constraint issue (scope null → empty string)
+- Refactored progress-chart.tsx to use useMemo with reduce (avoids reassign-after-render lint error)
+
+Stage Summary:
+- 30 named muted themes, instantly switchable via header dropdown or Settings grid, saved to localStorage
+- For My_Mation: calendar shows 1 active day, progress chart shows 1 solve, mastery estimate = 9.8 years at 2/day to master everything (7,163 of 7,489 problems needed across all topics)
+- Topic-by-topic: Array 67/1914 (1.7y), String 33/769 (36w), Hash Table 19/705 (34w), etc.
+- Achievements: 11/19 unlocked (58%) — Grandmaster (platinum, 67 array solves), Comprehensive (gold, 30 topics), Topic Master (gold, 30+ in any topic) all unlocked
+- Goals endpoint verified: created "Hit 500 solves" goal, progress shows 127/500 = 25.4%
+- All endpoints tested via curl, all components verified via agent-browser
+- Lint clean
