@@ -1,31 +1,70 @@
-'use client'
+"use client";
+
+import { Header } from "@/components/analytics/header";
+import { Footer } from "@/components/analytics/footer";
+import { OverviewPanel } from "@/components/analytics/overview-panel";
+import { SuggestionsPanel } from "@/components/analytics/suggestions-panel";
+import { ProblemsPanel } from "@/components/analytics/problems-panel";
+import { SettingsPanel } from "@/components/analytics/settings-panel";
+import { UsernameSyncBar } from "@/components/analytics/username-sync-bar";
+import { useAppStore } from "@/store/useAppStore";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Sparkles, LayoutDashboard, ListTree, Settings as SettingsIcon } from "lucide-react";
 
 export default function Home() {
+  const username = useAppStore((s) => s.username);
+  const tab = useAppStore((s) => s.tab);
+  const setTab = useAppStore((s) => s.setTab);
+
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: '100vh',
-      gap: '2rem',
-      padding: '1rem'
-    }}>
-      <div style={{
-        position: 'relative',
-        width: '6rem',
-        height: '6rem'
-      }}>
-        <img
-          src="/logo.svg"
-          alt="Z.ai Logo"
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain'
-          }}
-        />
-      </div>
-    </div>
-  )
+    <>
+      <Header />
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 md:px-6 py-6 space-y-6">
+        <UsernameSyncBar />
+        {username && (
+          <Tabs
+            value={tab}
+            onValueChange={(v) => setTab(v as any)}
+            className="w-full"
+          >
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto bg-card/50 border border-border/60">
+              <TabsTrigger value="overview" className="gap-2 data-[state=active]:text-primary">
+                <LayoutDashboard className="h-4 w-4" />
+                <span className="hidden sm:inline">Overview</span>
+                <span className="sm:hidden">Stats</span>
+              </TabsTrigger>
+              <TabsTrigger value="suggestions" className="gap-2 data-[state=active]:text-primary">
+                <Sparkles className="h-4 w-4" />
+                <span className="hidden sm:inline">Suggestions</span>
+                <span className="sm:hidden">Suggest</span>
+              </TabsTrigger>
+              <TabsTrigger value="problems" className="gap-2 data-[state=active]:text-primary">
+                <ListTree className="h-4 w-4" />
+                <span className="hidden sm:inline">Problems</span>
+                <span className="sm:hidden">List</span>
+              </TabsTrigger>
+              <TabsTrigger value="settings" className="gap-2 data-[state=active]:text-primary">
+                <SettingsIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">Settings</span>
+                <span className="sm:hidden">Set</span>
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="overview" className="mt-4">
+              <OverviewPanel />
+            </TabsContent>
+            <TabsContent value="suggestions" className="mt-4">
+              <SuggestionsPanel />
+            </TabsContent>
+            <TabsContent value="problems" className="mt-4">
+              <ProblemsPanel />
+            </TabsContent>
+            <TabsContent value="settings" className="mt-4">
+              <SettingsPanel />
+            </TabsContent>
+          </Tabs>
+        )}
+      </main>
+      <Footer />
+    </>
+  );
 }

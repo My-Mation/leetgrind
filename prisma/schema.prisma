@@ -1,8 +1,8 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// Leetcode Analytics schema
+// All problem/topic data is cached from Leetcode's GraphQL endpoint.
+// User data is per-username (no auth). Solved-problem identity comes from
+// three sources: (a) public recent submissions, (b) user-pasted IDs,
+// (c) future browser-extension POST to /api/ingest.
 
 generator client {
   provider = "prisma-client-js"
@@ -13,20 +13,98 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model Problem {
+  // id is the titleSlug (Leetcode's stable identifier)
+  id               String   @id
+  frontendId       Int      @unique
+  title            String
+  titleSlug        String   @unique
+  difficulty       String   // EASY | MEDIUM | HARD
+  acRate           Float    @default(0)
+  isPaidOnly       Boolean  @default(false)
+  hasSolution      Boolean  @default(false)
+  hasVideoSolution Boolean  @default(false)
+  status           String?  // Leetcode status hint (e.g. "ac", "notac")
+  topicTagsJson    String   // JSON array of {name, slug}
+  content          String?  // Problem statement (fetched on-demand)
+  sampleTestCase   String?
+  codeSnippetsJson String?  // JSON array of {lang, code}
+  hintsJson        String?  // JSON array of hint strings
+  updatedAt        DateTime @default(now())
+
+  @@index([difficulty])
+  @@index([isPaidOnly])
 }
 
-model Post {
-  id        String   @id @default(cuid())
-  title     String
-  content   String?
-  published Boolean  @default(false)
-  authorId  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model Topic {
+  id           String   @id // slug
+  slug         String   @unique
+  name         String
+  problemCount Int      @default(0)
+  category     String?  // e.g. "Algorithms" | "Data Structures" (best-effort)
+  updatedAt    DateTime @default(now())
+}
+
+model UserSync {
+  id               String    @id @default(cuid())
+  username         String    @unique
+  lastSyncedAt     DateTime?
+  totalSolved      Int       @default(0)
+  easySolved       Int       @default(0)
+  mediumSolved     Int       @default(0)
+  hardSolved       Int       @default(0)
+  ranking          Int?
+  reputation       Int      @default(0)
+  streak           Int      @default(0)
+  totalActiveDays  Int      @default(0)
+  recentSlugsJson  String    @default("[]") // recent accepted submission slugs + timestamps
+  pastedSolvedJson String    @default("[]") // manually-pasted problem IDs
+  profileJson      String?   // raw cached matchedUser response (for debugging)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  topicStats       TopicStat[]
+  solvedMarkers    SolvedMarker[]
+  syncLogs         SyncLog[]
+}
+
+model TopicStat {
+  id          String   @id @default(cuid())
+  userSyncId  String
+  topicSlug   String
+  topicName   String
+  solvedCount Int
+  level       String?  // "advanced" | "intermediate" | "fundamental" (Leetcode's category)
+  userSync    UserSync @relation(fields: [userSyncId], references: [id], onDelete: Cascade)
+
+  @@unique([userSyncId, topicSlug])
+  @@index([userSyncId])
+}
+
+model SolvedMarker {
+  id                String   @id @default(cuid())
+  userSyncId        String
+  problemSlug       String   // plain slug, no FK (preserves history even if Problem removed)
+  problemFrontendId Int?
+  source            String   // RECENT | PASTED | EXTENSION
+  solvedAt          DateTime
+  userSync          UserSync @relation(fields: [userSyncId], references: [id], onDelete: Cascade)
+
+  @@unique([userSyncId, problemSlug])
+  @@index([userSyncId])
+  @@index([source])
+}
+
+model SyncLog {
+  id          String   @id @default(cuid())
+  userSyncId  String?
+  username    String
+  kind        String   // PROBLEMS | PROFILE | SUGGESTIONS | INGEST | LLM_HINT
+  status      String   // OK | ERROR
+  durationMs  Int      @default(0)
+  detail      String?
+  createdAt   DateTime @default(now())
+  userSync    UserSync? @relation(fields: [userSyncId], references: [id], onDelete: SetNull)
+
+  @@index([username, createdAt])
 }
