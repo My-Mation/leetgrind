@@ -14,7 +14,13 @@
 
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { fetchMatchedUser, fetchRecentSubmissions, type RecentSubmission } from "@/lib/leetcode";
+import {
+  fetchMatchedUser,
+  fetchRecentSubmissions,
+  fetchContestRanking,
+  fetchContestHistory,
+  type RecentSubmission,
+} from "@/lib/leetcode";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,12 +39,20 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const [matched, recent] = await Promise.all([
+    const [matched, recent, contestRanking, contestHistory] = await Promise.all([
       fetchMatchedUser(username),
       fetchRecentSubmissions(username, 20).catch((e) => {
         // Recent submissions can fail intermittently; don't break sync
         console.warn("recent submissions failed:", e?.message);
         return [] as RecentSubmission[];
+      }),
+      fetchContestRanking(username).catch((e) => {
+        console.warn("contest ranking failed:", e?.message);
+        return null;
+      }),
+      fetchContestHistory(username).catch((e) => {
+        console.warn("contest history failed:", e?.message);
+        return [];
       }),
     ]);
 
@@ -88,6 +102,8 @@ export async function POST(req: NextRequest) {
           }))
         ),
         submissionCalendarJson: matched.submissionCalendar ?? "{}",
+        contestRankingJson: JSON.stringify(contestRanking),
+        contestHistoryJson: JSON.stringify(contestHistory),
         profileJson: JSON.stringify(matched),
       },
       update: {
@@ -109,6 +125,8 @@ export async function POST(req: NextRequest) {
           }))
         ),
         submissionCalendarJson: matched.submissionCalendar ?? "{}",
+        contestRankingJson: JSON.stringify(contestRanking),
+        contestHistoryJson: JSON.stringify(contestHistory),
         profileJson: JSON.stringify(matched),
       },
     });
@@ -186,6 +204,8 @@ export async function POST(req: NextRequest) {
       totalActiveDays: user.totalActiveDays,
       reputation: user.reputation,
       topicBadges,
+      contestRanking,
+      contestHistory,
       recent: acceptedRecent.map((r) => ({
         slug: r.titleSlug,
         title: r.title,
@@ -240,6 +260,8 @@ export async function GET(req: NextRequest) {
       problemsSolved: t.solvedCount,
       level: (t.level as any) ?? undefined,
     })),
+    contestRanking: JSON.parse(user.contestRankingJson || "null"),
+    contestHistory: JSON.parse(user.contestHistoryJson || "[]"),
     recent: JSON.parse(user.recentSlugsJson || "[]"),
     pasted: JSON.parse(user.pastedSolvedJson || "[]"),
   });

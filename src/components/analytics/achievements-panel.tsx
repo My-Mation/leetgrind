@@ -1,8 +1,10 @@
 "use client";
 
+import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
 import {
   HoverCard,
   HoverCardContent,
@@ -10,11 +12,10 @@ import {
 } from "@/components/ui/hover-card";
 import { useProfile } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
-import { useMemo } from "react";
 import {
   Trophy, Flame, Brain, Star, Target, Award, Layers, Zap, Crown,
   Shield, Medal, Rocket, Calendar, TrendingUp,
-  Lock, CheckCircle2, Diamond,
+  Lock, CheckCircle2, Diamond, Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -198,6 +199,8 @@ const TIER_ORDER = { bronze: 0, silver: 1, gold: 2, platinum: 3 };
 export function AchievementsPanel() {
   const username = useAppStore((s) => s.username);
   const profile = useProfile(username || undefined, !!username);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "unlocked" | "locked">("all");
 
   const { byCategory, totalUnlocked, totalPossible, completionPct } = useMemo(() => {
     if (!profile.data) {
@@ -293,6 +296,28 @@ export function AchievementsPanel() {
     recent: profile.data.recent,
   };
 
+  // Search + filter (computed inline — hooks must run unconditionally)
+  const q = query.trim().toLowerCase();
+  const isFiltering = q.length > 0 || statusFilter !== "all";
+  const filteredAchievements = isFiltering
+    ? ACHIEVEMENTS.filter((a) => {
+        if (q && !a.name.toLowerCase().includes(q) && !a.description.toLowerCase().includes(q) && !a.category.toLowerCase().includes(q)) {
+          return false;
+        }
+        if (statusFilter === "unlocked" && !a.check(ctx)) return false;
+        if (statusFilter === "locked" && a.check(ctx)) return false;
+        return true;
+      }).sort((a, b) => {
+        // Sort: unlocked first, then by tier, then by target
+        const ua = a.check(ctx) ? 0 : 1;
+        const ub = b.check(ctx) ? 0 : 1;
+        if (ua !== ub) return ua - ub;
+        const t = TIER_ORDER[a.tier] - TIER_ORDER[b.tier];
+        if (t !== 0) return t;
+        return a.progress(ctx).target - b.progress(ctx).target;
+      })
+    : null;
+
   return (
     <div className="space-y-6">
       {/* Header summary */}
@@ -315,31 +340,89 @@ export function AchievementsPanel() {
         </CardContent>
       </Card>
 
-      {/* Categories */}
-      {CATEGORY_ORDER.map((cat) => {
-        const items = byCategory.get(cat);
-        if (!items || items.length === 0) return null;
-        const unlockedInCat = items.filter((a) => a.check(ctx)).length;
-        return (
-          <Card key={cat} className="bg-card/40 border-border/60">
+      {/* Search + filter */}
+      <div className="flex flex-col sm:flex-row gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="search achievements by name, description, or category…"
+            className="pl-9 font-mono-num text-xs bg-card/60"
+          />
+        </div>
+        <div className="flex gap-1.5">
+          {(["all", "unlocked", "locked"] as const).map((s) => (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className={cn(
+                "text-[10px] font-mono-num px-3 py-1.5 rounded border transition-colors",
+                statusFilter === s
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border/40 text-muted-foreground hover:border-primary/40"
+              )}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Flat grid when filtering, otherwise category sections */}
+      {isFiltering ? (
+        filteredAchievements && filteredAchievements.length > 0 ? (
+          <Card className="bg-card/40 border-border/60">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-                {cat}
+                results
                 <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1">
-                  {unlockedInCat} / {items.length}
+                  {filteredAchievements.length}
                 </Badge>
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-0">
-              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2">
-                {items.map((a) => (
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-12 gap-2">
+                {filteredAchievements.map((a) => (
                   <AchievementTile key={a.id} a={a} ctx={ctx} />
                 ))}
               </div>
             </CardContent>
           </Card>
-        );
-      })}
+        ) : (
+          <Card className="bg-card/40 border-border/60">
+            <CardContent className="p-6 text-center text-xs text-muted-foreground">
+              no achievements match &quot;{query}&quot;
+            </CardContent>
+          </Card>
+        )
+      ) : (
+        /* Categories */
+        CATEGORY_ORDER.map((cat) => {
+          const items = byCategory.get(cat);
+          if (!items || items.length === 0) return null;
+          const unlockedInCat = items.filter((a) => a.check(ctx)).length;
+          return (
+            <Card key={cat} className="bg-card/40 border-border/60">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
+                  {cat}
+                  <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1">
+                    {unlockedInCat} / {items.length}
+                  </Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2">
+                  {items.map((a) => (
+                    <AchievementTile key={a.id} a={a} ctx={ctx} />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })
+      )}
     </div>
   );
 }

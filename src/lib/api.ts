@@ -22,6 +22,19 @@ export interface RecentSolved {
   timestamp: number;
   lang: string;
 }
+export interface ContestRanking {
+  attendedContestsCount: number;
+  rating: number;
+  globalRanking: number;
+  totalParticipants: number;
+  topPercentage: number;
+  trendDirection?: string;
+}
+export interface ContestHistoryEntry {
+  contest: { title: string; startTime: number };
+  rating: number;
+  ranking: number;
+}
 export interface ProfileData {
   username: string;
   syncedAt: string | null;
@@ -31,6 +44,8 @@ export interface ProfileData {
   totalActiveDays: number;
   reputation: number;
   topicBadges: TopicBadge[];
+  contestRanking: ContestRanking | null;
+  contestHistory: ContestHistoryEntry[];
   recent: RecentSolved[];
   pasted: number[];
 }

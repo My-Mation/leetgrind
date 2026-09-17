@@ -60,6 +60,8 @@ model UserSync {
   recentSlugsJson  String    @default("[]") // recent accepted submission slugs + timestamps
   pastedSolvedJson String    @default("[]") // manually-pasted problem IDs
   submissionCalendarJson String @default("{}") // official Leetcode epoch-ts -> submission-count map
+  contestRankingJson String  @default("{}") // userContestRanking response (or null if never competed)
+  contestHistoryJson String @default("[]") // userContestRankingHistory response
   profileJson      String?   // raw cached matchedUser response (for debugging)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt

@@ -283,3 +283,59 @@ export async function fetchQuestionData(titleSlug: string) {
   const data = await gql<{ question: any }>(Q_QUESTION_DATA, { titleSlug });
   return data.question;
 }
+
+// ---------- Contest data ----------
+
+export interface ContestRanking {
+  attendedContestsCount: number;
+  rating: number;
+  globalRanking: number;
+  totalParticipants: number;
+  topPercentage: number;
+  trendDirection: "UP" | "DOWN" | "FLAT";
+}
+
+export interface ContestHistoryEntry {
+  contest: {
+    title: string;
+    startTime: number; // epoch seconds
+  };
+  rating: number;
+  ranking: number;
+}
+
+const Q_CONTEST_RANKING = `
+  query userContestRanking($username: String!) {
+    userContestRanking(username: $username) {
+      attendedContestsCount
+      rating
+      globalRanking
+      totalParticipants
+      topPercentage
+      trendDirection
+    }
+  }
+`;
+
+const Q_CONTEST_HISTORY = `
+  query userContestRankingHistory($username: String!) {
+    userContestRankingHistory(username: $username) {
+      contest { title startTime }
+      rating
+      ranking
+    }
+  }
+`;
+
+export async function fetchContestRanking(username: string): Promise<ContestRanking | null> {
+  const data = await gql<{ userContestRanking: ContestRanking | null }>(Q_CONTEST_RANKING, { username });
+  return data.userContestRanking;
+}
+
+export async function fetchContestHistory(username: string): Promise<ContestHistoryEntry[]> {
+  const data = await gql<{ userContestRankingHistory: ContestHistoryEntry[] | null }>(
+    Q_CONTEST_HISTORY,
+    { username }
+  );
+  return data.userContestRankingHistory ?? [];
+}

@@ -375,3 +375,39 @@ Stage Summary:
 - Icon-only grid tiles with rich hover popups (name, tier, description, requirements, progress bar, status)
 - Removed from Overview (was cluttering the main dashboard)
 - Stays within the 1-accent-color policy: unlocked icons use primary, locked use muted-foreground padlocks
+
+---
+Task ID: 11
+Agent: main (Z.ai Code)
+Task: Add 4 more features — weekly summary, language breakdown, contest data, achievements search/filter
+
+Work Log:
+- Added contest data fetching to leetcode.ts: fetchContestRanking (userContestRanking query) + fetchContestHistory (userContestRankingHistory query). Both public, no auth.
+- Added contestRankingJson + contestHistoryJson columns to UserSync schema (default "{}" and "[]" respectively). Pushed to DB.
+- Updated /api/leetcode/sync to fetch contest data in parallel with profile + recent submissions, persist as JSON strings. Returns contestRanking + contestHistory in response. Also returns them from the GET endpoint.
+- Updated ProfileData type in api.ts with ContestRanking + ContestHistoryEntry interfaces.
+- Built WeeklySummary component: compact 4-cell row at top of Overview showing:
+  - "this week" (last 7 days submissions from official calendar, sliced from 30-day response)
+  - "current streak" (consecutive days ending today, allowing today=0)
+  - "total solved" (with E/M/H breakdown)
+  - "topics touched" (of 175 cached)
+  Each cell: icon + label + value + sub-text. Verified: shows "25 this week" (6+0+7+2+10+0+0) for My_Mation.
+- Built LanguageBreakdown component: aggregates `lang` field from recent submissions, shows top 6 languages with progress bars. Maps language codes to display names (cpp→C++, python3→Python 3, etc.). For My_Mation: shows empty state ("no language data available — recent submissions hidden by privacy").
+- Built ContestPanel component: shows contest rating, global ranking, top %, attended count + rating history AreaChart + recent contests list. Returns null when user has no contests (My_Mation has 0 — panel hidden). For users with contests, shows full history.
+- Added search + filter to AchievementsPanel:
+  - Search input: filter by name, description, or category (case-insensitive)
+  - Status filter chips: all / unlocked / locked
+  - When filtering: switches to flat grid (no category sections), sorted by unlocked-first then tier then target
+  - When not filtering: shows category sections as before
+  - Verified: search "hard" returns Hardcore/Hard Master/Hard Legend; "unlocked" filter shows 17 tiles; "locked" filter shows 32 tiles (49-17)
+- Wired new components into OverviewPanel: WeeklySummary at top, LanguageBreakdown in the Progress+Donut row (now 4-col grid), ContestPanel after (hidden for My_Mation)
+- Lint clean
+
+Stage Summary:
+- 4 new features added:
+  1. Weekly summary (top of Overview) — 4-cell compact row with this-week/streak/total/topics
+  2. Language breakdown (Overview, next to difficulty donut) — top 6 languages with bars
+  3. Contest data (Overview, after donut row) — rating/ranking/history chart, hidden when no contests
+  4. Achievements search/filter — search by name/description/category + filter by unlocked/locked status
+- Contest + language data fetched in parallel during sync, persisted to DB, served from cache on GET
+- For My_Mation: weekly summary shows "25 this week · 0d streak · 127 total · 30 topics"; languages shows empty state (privacy); contest panel hidden (0 contests); achievements search/filter works correctly
