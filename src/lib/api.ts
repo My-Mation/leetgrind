@@ -304,6 +304,14 @@ export interface LLMResponse {
   studyPlan: { thisWeek: string[]; thisMonth: string[] };
   generatedAt: string;
   source: "stub" | "llm";
+  _context?: {
+    totalSolved: number;
+    easySolved: number;
+    mediumSolved: number;
+    hardSolved: number;
+    topicsTouched: number;
+    syncedAt: string | null;
+  };
   _debug?: { systemPromptLength: number; systemPromptPreview: string; hasLLMConfigured: boolean };
 }
 
@@ -317,7 +325,7 @@ export function useLLMInsights(username: string | undefined) {
       return (await r.json()) as LLMResponse;
     },
     enabled: !!username,
-    staleTime: 60_000, // 1 min
+    staleTime: 0, // always refetch when the AI tab is visited
   });
 }
 

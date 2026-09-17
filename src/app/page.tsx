@@ -7,10 +7,11 @@ import { SuggestionsPanel } from "@/components/analytics/suggestions-panel";
 import { ProblemsPanel } from "@/components/analytics/problems-panel";
 import { SettingsPanel } from "@/components/analytics/settings-panel";
 import { AchievementsPanel } from "@/components/analytics/achievements-panel";
+import { AIPage } from "@/components/analytics/ai-page";
 import { UsernameSyncBar } from "@/components/analytics/username-sync-bar";
 import { useAppStore } from "@/store/useAppStore";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Sparkles, LayoutDashboard, ListTree, Settings as SettingsIcon, Trophy } from "lucide-react";
+import { Sparkles, LayoutDashboard, ListTree, Settings as SettingsIcon, Trophy, BrainCircuit } from "lucide-react";
 
 export default function Home() {
   const username = useAppStore((s) => s.username);
@@ -28,7 +29,7 @@ export default function Home() {
             onValueChange={(v) => setTab(v as any)}
             className="w-full"
           >
-            <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto bg-card/50 border border-border/60">
+            <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto bg-card/50 border border-border/60">
               <TabsTrigger value="overview" className="gap-2 data-[state=active]:text-primary">
                 <LayoutDashboard className="h-4 w-4" />
                 <span className="hidden sm:inline">Overview</span>
@@ -49,6 +50,11 @@ export default function Home() {
                 <span className="hidden sm:inline">Achievements</span>
                 <span className="sm:hidden">Awards</span>
               </TabsTrigger>
+              <TabsTrigger value="ai" className="gap-2 data-[state=active]:text-primary">
+                <BrainCircuit className="h-4 w-4" />
+                <span className="hidden sm:inline">AI Coach</span>
+                <span className="sm:hidden">AI</span>
+              </TabsTrigger>
               <TabsTrigger value="settings" className="gap-2 data-[state=active]:text-primary">
                 <SettingsIcon className="h-4 w-4" />
                 <span className="hidden sm:inline">Settings</span>
@@ -66,6 +72,9 @@ export default function Home() {
             </TabsContent>
             <TabsContent value="achievements" className="mt-4">
               <AchievementsPanel />
+            </TabsContent>
+            <TabsContent value="ai" className="mt-4">
+              <AIPage />
             </TabsContent>
             <TabsContent value="settings" className="mt-4">
               <SettingsPanel />

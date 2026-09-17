@@ -153,6 +153,14 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
     studyPlan: { thisWeek, thisMonth },
     generatedAt: new Date().toISOString(),
     source: "stub",
+    _context: {
+      totalSolved: stats.total,
+      easySolved: stats.easy,
+      mediumSolved: stats.medium,
+      hardSolved: stats.hard,
+      topicsTouched: profile.topicBadges.length,
+      syncedAt: profile.syncedAt,
+    },
   };
 }
 

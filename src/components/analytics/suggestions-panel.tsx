@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SuggestionCard } from "./suggestion-card";
-import { LLMSuggestionsPanel } from "./llm-suggestions-panel";
 import { Sparkles, Layers, Target, Flame, BrainCircuit, Info, X } from "lucide-react";
 
 const FACTOR_EXPLANATIONS = [
@@ -217,9 +216,6 @@ export function SuggestionsPanel() {
           ))}
         </div>
       </section>
-
-      {/* AI-suggested (separate from algorithm) */}
-      <LLMSuggestionsPanel />
     </div>
   );
 }

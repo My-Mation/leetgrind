@@ -49,6 +49,14 @@ export interface LLMResponse {
   };
   generatedAt: string;
   source: "stub" | "llm";
+  _context?: {
+    totalSolved: number;
+    easySolved: number;
+    mediumSolved: number;
+    hardSolved: number;
+    topicsTouched: number;
+    syncedAt: string | null;
+  };
 }
 
 // The system prompt — sent as the first message to the LLM.

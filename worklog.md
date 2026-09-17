@@ -486,3 +486,37 @@ Stage Summary:
   - Structured JSON for the website to understand
   - Ready for real LLM API key (env: LLM_API_KEY + LLM_API_URL)
 - For My_Mation: 7 insights (strength: 127 solved/30 topics, weakness: 3 hards, observation: difficulty split, strength: Array 67 depth, weakness: blind spots, observation: ranking 1.3M, recommendation: streak), 5 AI suggestions (Rising Temperature/Database high-priority, etc.), focus on Prefix Sum/Counting/Heap, study plan: 14 this week + 50 this month
+
+---
+Task ID: 14
+Agent: main (Z.ai Code)
+Task: Move AI insights + suggestions to dedicated "AI Coach" page with own UI + refresh on data change
+
+Work Log:
+- Added "ai" to TabId type in Zustand store (6 tabs now: Overview/Suggestions/Problems/Achievements/AI/Settings)
+- Added "AI Coach" tab to page.tsx (between Achievements and Settings). Mobile label: "AI". BrainCircuit icon.
+- Built AIPage component (src/components/analytics/ai-page.tsx) — dedicated full-page layout with:
+  - Header: AI Coach icon + title + last-updated timestamp + stub/live badge + refresh button
+  - Data-changed banner: shows "data changed since last AI response — refreshing..." when current stats differ from the LLM response's _context snapshot
+  - Assessment card: prominent summary (2-3 sentence assessment)
+  - Insights card: clean list with type+category labels, readable text, primary-colored icons
+  - Recommendations grid (3 cols): do next / avoid / focus on — each a separate card with arrow bullets
+  - Study plan grid (2 cols): this week / this month — same card style
+  - AI-suggested problems card: grid of problem cards with #ID, difficulty, priority, title, topic tags, AI reasoning
+  - Stub mode notice at the bottom
+- Added _context field to LLMResponse type (totalSolved, easySolved, mediumSolved, hardSolved, topicsTouched, syncedAt) — snapshot of the user's stats at generation time, used for change detection
+- Updated llm-stub.ts to include _context in the response
+- Updated useLLMInsights hook: staleTime changed from 60_000 (1 min) to 0 (always refetch when the AI tab is visited) — ensures fresh data every visit
+- Implemented change detection: AIPage compares profile.data.stats with insights.data._context. If any stat differs, shows the "data changed — refreshing..." banner with spinning icon.
+- Removed LLMInsightsPanel from OverviewPanel (was after WeeklySummary, looked out of place)
+- Removed LLMSuggestionsPanel from SuggestionsPanel (was after stretch section)
+- Both now live exclusively on the AI Coach page
+- Lint clean
+
+Stage Summary:
+- AI insights + suggestions moved to dedicated "AI Coach" tab with its own clean layout
+- 6 tabs total: Overview · Suggestions · Problems · Achievements · AI Coach · Settings
+- Refresh-on-data-change: visiting the AI tab always refetches (staleTime=0). If stats changed since last response, shows a "data changed — refreshing..." banner.
+- The AI page has: assessment card, insights list, recommendations grid (do next/avoid/focus), study plan (this week/this month), AI-suggested problems grid, stub mode notice
+- Overview and Suggestions tabs are now cleaner (AI content removed)
+- When user solves a problem (mark-solved on suggestion card), the LLM update trigger fires 1 prompt, and next time they visit the AI tab, the data-changed banner shows + fresh response is fetched

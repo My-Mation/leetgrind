@@ -18,7 +18,6 @@ import { WeaknessAnalysisPanel } from "./weakness-analysis-panel";
 import { WeeklySummary } from "./weekly-summary";
 import { LanguageBreakdown } from "./language-breakdown";
 import { ContestPanel } from "./contest-panel";
-import { LLMInsightsPanel } from "./llm-insights-panel";
 import { Trophy, Flame, Target, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -116,9 +115,6 @@ export function OverviewPanel() {
     <div className="space-y-4">
       {/* Weekly summary — compact 4-cell row at top */}
       <WeeklySummary />
-
-      {/* AI insights */}
-      <LLMInsightsPanel />
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
