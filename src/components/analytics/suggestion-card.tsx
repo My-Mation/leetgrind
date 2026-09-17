@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { ScoreBreakdown } from "./score-breakdown";
 import { ProblemHintDialog } from "./problem-hint-dialog";
-import { useIngest } from "@/lib/api";
+import { useIngest, useLLMUpdate } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { useAppStore } from "@/store/useAppStore";
 import type { Suggestion } from "@/lib/api";
@@ -27,6 +27,7 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
   const [hintOpen, setHintOpen] = useState(false);
   const username = useAppStore((st) => st.username);
   const ingest = useIngest();
+  const llmUpdate = useLLMUpdate();
   const { toast } = useToast();
   const [marking, setMarking] = useState(false);
 
@@ -43,6 +44,16 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
         title: "Marked as solved",
         description: `${s.frontendId}. ${s.title}`,
       });
+      // Trigger LLM update — 1 prompt to refresh insights/suggestions
+      try {
+        await llmUpdate.mutateAsync({
+          username,
+          event: { type: "solve", detail: `solved #${s.frontendId} ${s.title}` },
+        });
+      } catch (e) {
+        // LLM update failure is non-blocking — stub mode is fine
+        console.warn("LLM update failed:", e);
+      }
     } catch (e: any) {
       toast({
         title: "Could not mark",

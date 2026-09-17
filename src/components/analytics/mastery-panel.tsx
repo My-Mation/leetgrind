@@ -12,9 +12,9 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const LEVEL_COLOR: Record<string, string> = {
-  novice: "oklch(0.55 0.01 240)",
-  developing: "oklch(0.6 0.06 200)",
-  proficient: "oklch(0.82 0.06 80)",
+  novice: "var(--primary)",
+  developing: "var(--primary)",
+  proficient: "var(--primary)",
   mastered: "var(--primary)",
 };
 
@@ -106,25 +106,21 @@ export function MasteryPanel() {
             label="overall progress"
             value={`${o.masteryPct}%`}
             sub={`${o.totalSolved.toLocaleString()} / ${o.totalProblems.toLocaleString()}`}
-            color="var(--primary)"
           />
           <SummaryStat
             label="remaining to master"
             value={o.remaining.toLocaleString()}
             sub={`of ${o.masteryNeeded.toLocaleString()} needed`}
-            color="oklch(0.82 0.06 80)"
           />
           <SummaryStat
             label="estimated time"
             value={fmtDays(o.daysAtTarget)}
             sub={`at ${d.dailyTarget}/day`}
-            color="oklch(0.7 0.07 220)"
           />
           <SummaryStat
             label="topics mastered"
             value={`${o.mastered}/${o.totalTopics}`}
             sub={`${o.proficient} prof · ${o.developing} dev · ${o.novice} new`}
-            color="var(--primary)"
           />
         </div>
 
@@ -192,19 +188,17 @@ function SummaryStat({
   label,
   value,
   sub,
-  color,
 }: {
   label: string;
   value: string;
   sub: string;
-  color: string;
 }) {
   return (
     <div className="rounded-md border border-border/40 px-3 py-2 bg-muted/10">
       <div className="text-[9px] uppercase tracking-wider text-muted-foreground font-mono-num">
         {label}
       </div>
-      <div className="font-mono-num text-lg font-semibold leading-tight mt-0.5" style={{ color }}>
+      <div className="font-mono-num text-lg font-semibold leading-tight mt-0.5 text-foreground">
         {value}
       </div>
       <div className="text-[9px] text-muted-foreground font-mono-num mt-0.5">
@@ -213,7 +207,6 @@ function SummaryStat({
     </div>
   );
 }
-
 function TopicRow({
   name,
   solved,

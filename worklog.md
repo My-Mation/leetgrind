@@ -440,3 +440,49 @@ Stage Summary:
   5. ✅ SuggestionCard difficulty chips removed — 0 cards with E/M/H
   6. ✅ SuggestionCard more vertical space — p-5 space-y-4 (was p-3.5 space-y-2.5)
 - Topic browsing is now fully in-app: click any topic anywhere (TopicHeatmap, WeaknessAnalysis) → Problems tab opens filtered by that topic
+
+---
+Task ID: 13
+Agent: main (Z.ai Code)
+Task: Color cleanup (cluster headers, mastery stats, sync logs) + full LLM system with system prompt + stub responses + API endpoints + UI panels + trigger on solve
+
+Work Log:
+- Fixed ClusterHeader colors: was using 3 different colors (cyan/green/red) for stay-in-lane/fill-the-gap/stretch. All 3 now use var(--primary) — single accent color matches the theme.
+- MasteryPanel: removed colors from SummaryStat values (was using primary/amber/blue for the 4 summary stats). Now all use text-foreground. Also neutralized LEVEL_COLOR — all 4 levels (novice/developing/proficient/mastered) use var(--primary).
+- Fixed sync logs panel layout: was going out of bounds. Added w-full overflow-hidden on ScrollArea + ul, overflow-hidden on li + inner div, truncate on detail text. Logs now stay within the card width.
+- Created LLM system architecture:
+  - src/lib/llm-prompt.ts: builds the system prompt sent to the LLM. Includes user's full profile (stats, topics, blind spots, mastery, calendar, algorithm suggestions). 4094 chars for My_Mation. Asks for structured JSON with summary + insights + suggestions + recommendations + studyPlan.
+  - src/lib/llm-stub.ts: generates placeholder JSON responses from the user's real data. Creates realistic insights (strengths/weaknesses/observations/recommendations), suggestions (5 problems with LLM-style reasons), recommendations (doNext/avoid/focus), study plan (thisWeek/thisMonth).
+  - src/app/api/llm/insights/route.ts: GET endpoint returns LLMResponse. Currently returns stub (generated from real data). When LLM_API_KEY + LLM_API_URL env vars are set, will call real LLM. Logs to SyncLog.
+  - src/app/api/llm/update/route.ts: POST endpoint triggered on solve/paste/sync events. Sends 1 update prompt to refresh insights. Currently stub.
+- Added LLM hooks to api.ts: useLLMInsights (GET with 1-min staleTime), useLLMUpdate (POST, invalidates insights query on success).
+- Built LLMInsightsPanel component:
+  - Shows on Overview (after WeeklySummary)
+  - Header: "AI insights" + stub/live badge + refresh button
+  - Summary block (2-3 sentence assessment)
+  - Insights list (strengths/weaknesses/observations/recommendations with type+category labels)
+  - Recommendations grid: do next / avoid / focus on (3 columns)
+  - Study plan: this week / this month (2 columns)
+  - Stub mode notice explaining the system prompt is ready, just needs API key
+- Built LLMSuggestionsPanel component:
+  - Shows on Suggestions tab (after stretch section, separate from algorithm suggestions)
+  - Grid of AI-suggested problem cards with: #ID, difficulty, priority, title, topic tags, AI reasoning
+  - "complementary to the algorithm's picks" label
+  - Refresh button
+  - Stub mode notice
+- Wired LLM update trigger: when user marks a problem solved on a SuggestionCard, after the ingest succeeds, fires 1 LLM update prompt (event: { type: "solve", detail: "solved #N Title" }). Non-blocking — if LLM update fails, the mark-solved still succeeds.
+- Verified via curl: /api/llm/insights returns 7 insights, 5 suggestions, recommendations (doNext/avoid/focus), study plan, all from real data. System prompt is 4094 chars.
+- Verified via browser: AI insights panel renders on Overview with summary + insights + recommendations + study plan. AI suggestions panel renders on Suggestions tab with 5 problem cards.
+- Lint clean
+
+Stage Summary:
+- 3 color/layout fixes: cluster headers use primary, mastery stats use foreground, sync logs stay in bounds
+- Full LLM system scaffolded:
+  - System prompt generator (4094 chars) includes full user context
+  - Stub responses generated from real data (feels like real LLM output)
+  - 2 API endpoints: GET /api/llm/insights, POST /api/llm/update
+  - 2 UI panels: LLMInsightsPanel (Overview), LLMSuggestionsPanel (Suggestions tab)
+  - Trigger on mark-solved: 1 prompt to refresh insights
+  - Structured JSON for the website to understand
+  - Ready for real LLM API key (env: LLM_API_KEY + LLM_API_URL)
+- For My_Mation: 7 insights (strength: 127 solved/30 topics, weakness: 3 hards, observation: difficulty split, strength: Array 67 depth, weakness: blind spots, observation: ranking 1.3M, recommendation: streak), 5 AI suggestions (Rising Temperature/Database high-priority, etc.), focus on Prefix Sum/Counting/Heap, study plan: 14 this week + 50 this month

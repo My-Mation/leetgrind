@@ -115,26 +115,26 @@ export function SyncLogsPanel() {
             no sync events yet
           </div>
         ) : (
-          <ScrollArea className="max-h-80">
-            <ul className="space-y-0.5 pr-2">
+          <ScrollArea className="max-h-80 w-full overflow-hidden">
+            <ul className="space-y-0.5 pr-2 max-w-full">
               {logs.data.logs.map((l) => {
                 const ok = l.status === "OK";
                 return (
                   <li
                     key={l.id}
                     className={cn(
-                      "flex items-start gap-2 px-2 py-1.5 rounded text-xs",
-                      ok ? "hover:bg-muted/30" : "bg-[var(--muted-foreground)]/8 hover:bg-[var(--muted-foreground)]/12"
+                      "flex items-start gap-2 px-2 py-1.5 rounded text-xs w-full overflow-hidden",
+                      ok ? "hover:bg-muted/30" : "bg-muted/20 hover:bg-muted/30"
                     )}
                   >
                     {ok ? (
-                      <CheckCircle2 className="h-3 w-3 mt-0.5 text-[var(--primary)] shrink-0" />
+                      <CheckCircle2 className="h-3 w-3 mt-0.5 text-primary shrink-0" />
                     ) : (
-                      <AlertTriangle className="h-3 w-3 mt-0.5 text-[var(--muted-foreground)] shrink-0" />
+                      <AlertTriangle className="h-3 w-3 mt-0.5 text-muted-foreground shrink-0" />
                     )}
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 overflow-hidden">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-num text-[10px] uppercase tracking-wider text-muted-foreground">
+                        <span className="font-mono-num text-[10px] uppercase tracking-wider text-muted-foreground truncate">
                           {KIND_LABEL[l.kind] ?? l.kind.toLowerCase()}
                         </span>
                         <span className="font-mono-num text-[9px] text-muted-foreground/80 shrink-0">
@@ -143,10 +143,7 @@ export function SyncLogsPanel() {
                       </div>
                       {l.detail && (
                         <div
-                          className={cn(
-                            "font-mono-num text-[10px] truncate mt-0.5",
-                            ok ? "text-muted-foreground" : "text-[var(--muted-foreground)]"
-                          )}
+                          className="font-mono-num text-[10px] truncate mt-0.5 text-muted-foreground"
                           title={l.detail}
                         >
                           {l.detail}

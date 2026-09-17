@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SuggestionCard } from "./suggestion-card";
+import { LLMSuggestionsPanel } from "./llm-suggestions-panel";
 import { Sparkles, Layers, Target, Flame, BrainCircuit, Info, X } from "lucide-react";
 
 const FACTOR_EXPLANATIONS = [
@@ -170,7 +171,7 @@ export function SuggestionsPanel() {
           label="stay-in-lane"
           hint="continue in topics you've solved this week, next difficulty up"
           count={d.stayInLane.length}
-          color="oklch(0.78 0.13 200)"
+          color="var(--primary)"
         />
         {d.stayInLane.length === 0 ? (
           <div className="text-xs text-muted-foreground italic px-1">
@@ -192,7 +193,7 @@ export function SuggestionsPanel() {
           label="fill-the-gap"
           hint="weakest topics — boost coverage where you've barely solved"
           count={d.fillGap.length}
-          color="oklch(0.78 0.18 160)"
+          color="var(--primary)"
         />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {d.fillGap.map((s) => (
@@ -208,7 +209,7 @@ export function SuggestionsPanel() {
           label="stretch"
           hint="hard problems with all prerequisites met — high-value"
           count={d.stretch.length}
-          color="oklch(0.65 0.22 25)"
+          color="var(--primary)"
         />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {d.stretch.map((s) => (
@@ -216,6 +217,9 @@ export function SuggestionsPanel() {
           ))}
         </div>
       </section>
+
+      {/* AI-suggested (separate from algorithm) */}
+      <LLMSuggestionsPanel />
     </div>
   );
 }

@@ -279,6 +279,72 @@ export function useHint(slug: string | undefined) {
   });
 }
 
+// ---- LLM insights ----
+
+export interface LLMInsight {
+  type: "strength" | "weakness" | "observation" | "recommendation";
+  category: string;
+  text: string;
+}
+export interface LLMSuggestion {
+  slug: string;
+  frontendId: number | null;
+  title: string;
+  difficulty: "EASY" | "MEDIUM" | "HARD" | null;
+  reason: string;
+  priority: "high" | "medium" | "low";
+  topicTags: { name: string; slug: string }[];
+  url: string;
+}
+export interface LLMResponse {
+  summary: string;
+  insights: LLMInsight[];
+  suggestions: LLMSuggestion[];
+  recommendations: { doNext: string[]; avoid: string[]; focus: string[] };
+  studyPlan: { thisWeek: string[]; thisMonth: string[] };
+  generatedAt: string;
+  source: "stub" | "llm";
+  _debug?: { systemPromptLength: number; systemPromptPreview: string; hasLLMConfigured: boolean };
+}
+
+export function useLLMInsights(username: string | undefined) {
+  return useQuery({
+    queryKey: ["llm-insights", username],
+    queryFn: async () => {
+      if (!username) throw new Error("no username");
+      const r = await fetch(`/api/llm/insights?username=${encodeURIComponent(username)}`);
+      if (!r.ok) throw new Error("llm insights fetch failed");
+      return (await r.json()) as LLMResponse;
+    },
+    enabled: !!username,
+    staleTime: 60_000, // 1 min
+  });
+}
+
+export function useLLMUpdate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      username,
+      event,
+    }: {
+      username: string;
+      event: { type: "solve" | "paste" | "sync"; detail: string };
+    }) => {
+      const r = await fetch("/api/llm/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, event }),
+      });
+      if (!r.ok) throw new Error("llm update failed");
+      return (await r.json()) as LLMResponse;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["llm-insights", vars.username] });
+    },
+  });
+}
+
 // ---- Calendar heatmap ----
 
 export interface CalendarDay {
