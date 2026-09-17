@@ -13,10 +13,11 @@ export function DifficultyDonut() {
   if (!username || !profile.data) return null;
 
   const d = profile.data.stats;
+  // Use 3 shades of the primary color (full, ~70%, ~40% opacity)
   const data = [
-    { name: "Easy", value: d.easy, color: "var(--dev-success)" },
-    { name: "Medium", value: d.medium, color: "var(--dev-warn)" },
-    { name: "Hard", value: d.hard, color: "var(--dev-danger)" },
+    { name: "Easy", value: d.easy, color: "var(--primary)" },
+    { name: "Medium", value: d.medium, color: "color-mix(in oklch, var(--primary) 65%, var(--muted))" },
+    { name: "Hard", value: d.hard, color: "color-mix(in oklch, var(--primary) 35%, var(--muted))" },
   ].filter((x) => x.value > 0);
   const total = d.easy + d.medium + d.hard;
 

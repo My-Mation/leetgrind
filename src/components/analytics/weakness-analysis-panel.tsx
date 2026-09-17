@@ -40,7 +40,7 @@ export function WeaknessAnalysisPanel() {
       <Card className="bg-card/40 border-border/60">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <AlertTriangle className="h-4 w-4 text-[var(--dev-warn)]" />
+            <AlertTriangle className="h-4 w-4 text-[var(--muted-foreground)]" />
             weakness analysis
           </CardTitle>
         </CardHeader>
@@ -58,7 +58,7 @@ export function WeaknessAnalysisPanel() {
       <Card className="bg-card/40 border-border/60">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <AlertTriangle className="h-4 w-4 text-[var(--dev-warn)]" />
+            <AlertTriangle className="h-4 w-4 text-[var(--muted-foreground)]" />
             weakness analysis
           </CardTitle>
         </CardHeader>
@@ -74,12 +74,12 @@ export function WeaknessAnalysisPanel() {
       <Card className="bg-card/40 border-border/60">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <AlertTriangle className="h-4 w-4 text-[var(--dev-warn)]" />
+            <AlertTriangle className="h-4 w-4 text-[var(--muted-foreground)]" />
             weakness analysis
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-xs text-[var(--dev-danger)] font-mono-num">
+          <div className="text-xs text-[var(--muted-foreground)] font-mono-num">
             failed to load
           </div>
         </CardContent>
@@ -91,7 +91,7 @@ export function WeaknessAnalysisPanel() {
     <Card className="bg-card/40 border-border/60">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-sm font-mono-num flex-wrap">
-          <AlertTriangle className="h-4 w-4 text-[var(--dev-warn)]" />
+          <AlertTriangle className="h-4 w-4 text-[var(--muted-foreground)]" />
           weakness analysis
           <span className="text-muted-foreground text-xs font-normal ml-1">
             gaps in your coverage
@@ -102,7 +102,7 @@ export function WeaknessAnalysisPanel() {
         {/* Blind spots */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground font-mono-num">
-            <EyeOff className="h-3 w-3 text-[var(--dev-danger)]" />
+            <EyeOff className="h-3 w-3 text-[var(--muted-foreground)]" />
             blind spots · 0 solves
             <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1">
               {blindSpots.length}
@@ -124,7 +124,7 @@ export function WeaknessAnalysisPanel() {
                       "noopener,noreferrer"
                     )
                   }
-                  className="text-[10px] font-mono-num px-2 py-1 rounded border border-[var(--dev-danger)]/30 bg-[var(--dev-danger)]/8 text-[var(--dev-danger)] hover:bg-[var(--dev-danger)]/15 transition-colors"
+                  className="text-[10px] font-mono-num px-2 py-1 rounded border border-[var(--muted-foreground)]/30 bg-[var(--muted-foreground)]/8 text-[var(--muted-foreground)] hover:bg-[var(--muted-foreground)]/15 transition-colors"
                   title={`${t.total} problems in this topic — click to open on Leetcode`}
                 >
                   {t.name}{" "}
@@ -138,7 +138,7 @@ export function WeaknessAnalysisPanel() {
         {/* Under-developed */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground font-mono-num">
-            <TrendingDown className="h-3 w-3 text-[var(--dev-warn)]" />
+            <TrendingDown className="h-3 w-3 text-[var(--muted-foreground)]" />
             under-developed · &lt;{WEAK_THRESHOLD} solves
             <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1">
               {underdeveloped.length}
@@ -160,7 +160,7 @@ export function WeaknessAnalysisPanel() {
                       "noopener,noreferrer"
                     )
                   }
-                  className="w-full flex items-center justify-between gap-2 rounded border border-[var(--dev-warn)]/30 bg-[var(--dev-warn)]/5 px-2 py-1.5 hover:bg-[var(--dev-warn)]/10 transition-colors text-left"
+                  className="w-full flex items-center justify-between gap-2 rounded border border-[var(--muted-foreground)]/30 bg-[var(--muted-foreground)]/5 px-2 py-1.5 hover:bg-[var(--muted-foreground)]/10 transition-colors text-left"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-xs text-foreground/90 truncate">
@@ -172,7 +172,7 @@ export function WeaknessAnalysisPanel() {
                       <span className="text-foreground/80">{t.solved}</span>
                       <span className="text-muted-foreground/60">/{t.total}</span>
                     </span>
-                    <span className="text-[var(--dev-warn)]">
+                    <span className="text-[var(--muted-foreground)]">
                       {(t.masteryPct).toFixed(0)}%
                     </span>
                   </div>

@@ -76,7 +76,7 @@ export function MasteryPanel() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-xs text-[var(--dev-danger)] font-mono-num">
+          <div className="text-xs text-[var(--muted-foreground)] font-mono-num">
             failed to load
           </div>
         </CardContent>

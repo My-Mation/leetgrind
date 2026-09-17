@@ -108,7 +108,7 @@ export function CalendarHeatmap() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-xs text-[var(--dev-danger)] font-mono-num">
+          <div className="text-xs text-[var(--muted-foreground)] font-mono-num">
             failed to load calendar
           </div>
         </CardContent>
@@ -130,7 +130,7 @@ export function CalendarHeatmap() {
           <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1 gap-1">
             {d.source === "official" ? (
               <>
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--dev-success)]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
                 official
               </>
             ) : (
@@ -237,7 +237,7 @@ export function CalendarHeatmap() {
               </div>
             )}
             {!d.hasOfficialCalendar && d.totalInWindow > 0 && (
-              <div className="mt-3 text-[10px] text-[var(--dev-warn)]/80 leading-relaxed">
+              <div className="mt-3 text-[10px] text-[var(--muted-foreground)]/80 leading-relaxed">
                 showing derived data only — official Leetcode submission calendar
                 not available. Re-sync your profile to fetch it.
               </div>

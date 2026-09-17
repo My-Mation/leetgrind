@@ -28,9 +28,9 @@ import {
 import { ProblemHintDialog } from "./problem-hint-dialog";
 
 const DIFF_COLOR: Record<string, string> = {
-  EASY: "oklch(0.78 0.18 160)",
-  MEDIUM: "oklch(0.82 0.16 80)",
-  HARD: "oklch(0.65 0.22 25)",
+  EASY: "var(--muted-foreground)",
+  MEDIUM: "var(--muted-foreground)",
+  HARD: "var(--muted-foreground)",
 };
 
 export function ProblemsPanel() {
@@ -200,7 +200,7 @@ export function ProblemsPanel() {
               ))}
             </div>
           ) : problems.isError ? (
-            <div className="p-6 text-sm text-[var(--dev-danger)] font-mono-num">
+            <div className="p-6 text-sm text-[var(--muted-foreground)] font-mono-num">
               failed to load — problem DB may be empty
             </div>
           ) : problems.data && problems.data.items.length === 0 ? (
@@ -219,7 +219,7 @@ export function ProblemsPanel() {
                     {/* solved indicator */}
                     <div className="shrink-0">
                       {p.solved === true ? (
-                        <CheckCircle2 className="h-4 w-4 text-[var(--dev-success)]" />
+                        <CheckCircle2 className="h-4 w-4 text-[var(--primary)]" />
                       ) : p.solved === false ? (
                         <Circle className="h-4 w-4 text-muted-foreground/40" />
                       ) : (

@@ -303,3 +303,28 @@ Stage Summary:
   2. ✅ No hover border/background/shadow highlight on cards
   3. ✅ Tile spacing increased from 12px → 20px (gap-3 → gap-5)
   4. ✅ SolvedHistoryPanel removed from Overview (still accessible via Problems tab + solved filter)
+
+---
+Task ID: 9
+Agent: main (Z.ai Code)
+Task: Global color cleanup — limit to 1-2 colors per scheme, remove red/green/yellow difficulty indicators + colored borders
+
+Work Log:
+- User pointed (via screenshot) at the Skill Mastery section using red ADVANCED / orange PROFICIENT / cyan DEVELOPING labels + green progress bars, plus Achievement tier badges in bronze/silver/gold/platinum. Requested: only 1-2 colors max per scheme, no red/green/yellow for difficulty indicators, no colored borders.
+- Used VLM to analyze the screenshot and confirm the color noise sources.
+- MasteryBars: replaced 4 per-level colors (red/orange/cyan/grey) with single primary color for all progress bars + neutral muted-foreground text for tier labels
+- AchievementsPanel: replaced bronze/silver/gold/platinum tier colors with single primary color (icon + progress bar); tier label text now neutral muted-foreground; removed colored border on unlocked cards
+- OverviewPanel StatCard: replaced dev-success/dev-warn/dev-danger for Easy/Medium/Hard with primary color (all 4 cards now use primary); also neutralized the Flame streak icon (was dev-warn)
+- DifficultyDonut: replaced green/amber/red slices with 3 shades of primary color (full primary for Easy, 65% primary+muted for Medium, 35% primary+muted for Hard)
+- SuggestionCard: difficulty chip color changed from dev-success/dev-warn/dev-danger to muted-foreground; score color simplified from 3-tier (primary/chart-2/muted) to 2-tier (primary/muted)
+- SolvedHistoryPanel + ProblemsPanel: difficulty chip color changed to muted-foreground
+- TopicHeatmap: replaced hardcoded green hue (oklch L C 160) with primary color via color-mix (20% → 80% primary intensity based on solved count); text color uses background/foreground for contrast
+- Bulk find-and-replace across all 13 component files: var(--dev-success) → var(--primary), var(--dev-warn) → var(--muted-foreground), var(--dev-danger) → var(--muted-foreground), var(--chart-2/3/4/5) → var(--primary). 48 references total replaced.
+- Verified via VLM (vision model) on full-page screenshot: "Only 1 accent color (light blue/cyan) + neutral grays. There are no red, green, yellow, orange, or other saturated colors."
+- Lint clean
+
+Stage Summary:
+- Entire site now uses only 2 colors per theme: primary accent + neutral grays (muted/muted-foreground)
+- No red/green/yellow/orange anywhere — difficulty indicators (E/M/H), mastery tiers (advanced/proficient/developing/novice), achievement tiers (bronze/silver/gold/platinum), stat cards, donut chart, topic heatmap all use single primary color
+- No colored borders on any chips/badges/cards
+- For Slate theme: cyan primary + neutral grays; for other themes: that theme's primary + neutral grays

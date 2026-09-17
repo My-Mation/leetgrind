@@ -63,11 +63,11 @@ export function SyncLogsPanel() {
           {logs.data && (
             <>
               <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1 gap-1">
-                <CheckCircle2 className="h-2.5 w-2.5 text-[var(--dev-success)]" />
+                <CheckCircle2 className="h-2.5 w-2.5 text-[var(--primary)]" />
                 {logs.data.stats.ok} ok
               </Badge>
               {logs.data.stats.error > 0 && (
-                <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1 gap-1 border-[var(--dev-danger)]/40 text-[var(--dev-danger)]">
+                <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1 gap-1 border-[var(--muted-foreground)]/40 text-[var(--muted-foreground)]">
                   <AlertTriangle className="h-2.5 w-2.5" />
                   {logs.data.stats.error} err
                 </Badge>
@@ -81,7 +81,7 @@ export function SyncLogsPanel() {
                   variant="ghost"
                   onClick={onClear}
                   disabled={clearMut.isPending}
-                  className="h-5 ml-auto text-[10px] font-mono-num text-muted-foreground hover:text-[var(--dev-danger)] gap-1"
+                  className="h-5 ml-auto text-[10px] font-mono-num text-muted-foreground hover:text-[var(--muted-foreground)] gap-1"
                 >
                   {clearMut.isPending ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -107,7 +107,7 @@ export function SyncLogsPanel() {
             ))}
           </div>
         ) : logs.isError || !logs.data ? (
-          <div className="text-xs text-[var(--dev-danger)] font-mono-num">
+          <div className="text-xs text-[var(--muted-foreground)] font-mono-num">
             failed to load sync logs
           </div>
         ) : logs.data.logs.length === 0 ? (
@@ -124,13 +124,13 @@ export function SyncLogsPanel() {
                     key={l.id}
                     className={cn(
                       "flex items-start gap-2 px-2 py-1.5 rounded text-xs",
-                      ok ? "hover:bg-muted/30" : "bg-[var(--dev-danger)]/8 hover:bg-[var(--dev-danger)]/12"
+                      ok ? "hover:bg-muted/30" : "bg-[var(--muted-foreground)]/8 hover:bg-[var(--muted-foreground)]/12"
                     )}
                   >
                     {ok ? (
-                      <CheckCircle2 className="h-3 w-3 mt-0.5 text-[var(--dev-success)] shrink-0" />
+                      <CheckCircle2 className="h-3 w-3 mt-0.5 text-[var(--primary)] shrink-0" />
                     ) : (
-                      <AlertTriangle className="h-3 w-3 mt-0.5 text-[var(--dev-danger)] shrink-0" />
+                      <AlertTriangle className="h-3 w-3 mt-0.5 text-[var(--muted-foreground)] shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
@@ -145,7 +145,7 @@ export function SyncLogsPanel() {
                         <div
                           className={cn(
                             "font-mono-num text-[10px] truncate mt-0.5",
-                            ok ? "text-muted-foreground" : "text-[var(--dev-danger)]"
+                            ok ? "text-muted-foreground" : "text-[var(--muted-foreground)]"
                           )}
                           title={l.detail}
                         >

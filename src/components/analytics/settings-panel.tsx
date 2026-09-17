@@ -177,7 +177,7 @@ export function SettingsPanel() {
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-6 text-[10px] font-mono-num text-muted-foreground hover:text-[var(--dev-danger)]"
+                className="h-6 text-[10px] font-mono-num text-muted-foreground hover:text-[var(--muted-foreground)]"
                 onClick={() => setUsername("")}
               >
                 clear
@@ -329,7 +329,7 @@ export function SettingsPanel() {
       <Card className="bg-card/40 border-border/60 border-dashed">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <Code className="h-4 w-4 text-[var(--dev-warn)]" />
+            <Code className="h-4 w-4 text-[var(--muted-foreground)]" />
             future: browser extension
           </CardTitle>
         </CardHeader>
@@ -351,7 +351,7 @@ Content-Type: application/json
           </pre>
           <div className="flex flex-wrap gap-2 items-center text-[10px] font-mono-num text-muted-foreground">
             <Badge variant="outline" className="gap-1">
-              <span className="text-[var(--dev-warn)]">status:</span> endpoint
+              <span className="text-[var(--muted-foreground)]">status:</span> endpoint
               ready · extension TBD
             </Badge>
             <Badge variant="outline" className="gap-1">
@@ -366,7 +366,7 @@ Content-Type: application/json
       <Card className="bg-card/40 border-border/60 border-dashed">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <Code className="h-4 w-4 text-[var(--dev-warn)]" />
+            <Code className="h-4 w-4 text-[var(--muted-foreground)]" />
             future: LLM hints &amp; problem description
           </CardTitle>
         </CardHeader>
@@ -425,7 +425,7 @@ Content-Type: application/json
                   disabled={!username || resetMut.isPending}
                   variant="outline"
                   size="sm"
-                  className="gap-2 font-mono-num text-[var(--dev-danger)] hover:text-[var(--dev-danger)] hover:bg-[var(--dev-danger)]/10"
+                  className="gap-2 font-mono-num text-[var(--muted-foreground)] hover:text-[var(--muted-foreground)] hover:bg-[var(--muted-foreground)]/10"
                 >
                   {resetMut.isPending ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -451,7 +451,7 @@ Content-Type: application/json
                   <AlertDialogCancel className="font-mono-num">cancel</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={onReset}
-                    className="font-mono-num bg-[var(--dev-danger)] text-white hover:bg-[var(--dev-danger)]/90"
+                    className="font-mono-num bg-[var(--muted-foreground)] text-white hover:bg-[var(--muted-foreground)]/90"
                   >
                     wipe
                   </AlertDialogAction>

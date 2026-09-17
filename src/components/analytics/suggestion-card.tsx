@@ -24,9 +24,9 @@ import type { Suggestion } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const DIFF_COLOR: Record<string, string> = {
-  EASY: "var(--dev-success)",
-  MEDIUM: "var(--dev-warn)",
-  HARD: "var(--dev-danger)",
+  EASY: "var(--muted-foreground)",
+  MEDIUM: "var(--muted-foreground)",
+  HARD: "var(--muted-foreground)",
 };
 
 const DIFF_LABEL: Record<string, string> = {
@@ -69,13 +69,9 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
     }
   };
 
-  // Score → ring color
+  // Score → only 2 colors: primary for high scores, muted for low
   const scoreColor =
-    s.score >= 80
-      ? "var(--primary)"
-      : s.score >= 60
-      ? "var(--chart-2)"
-      : "var(--muted-foreground)";
+    s.score >= 60 ? "var(--primary)" : "var(--muted-foreground)";
 
   return (
     <div

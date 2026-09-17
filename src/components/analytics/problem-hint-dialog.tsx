@@ -48,7 +48,7 @@ export function ProblemHintDialog({
         )}
 
         {hint.isError && (
-          <div className="flex items-center gap-2 text-sm text-[var(--dev-danger)] font-mono-num">
+          <div className="flex items-center gap-2 text-sm text-[var(--muted-foreground)] font-mono-num">
             <AlertTriangle className="h-4 w-4" />
             failed to fetch problem — may be rate-limited
           </div>
@@ -57,7 +57,7 @@ export function ProblemHintDialog({
         {hint.data && (
           <div className="space-y-4 text-sm">
             {/* Stub badge */}
-            <div className="flex items-center gap-2 text-[10px] font-mono-num text-[var(--dev-warn)] bg-[var(--dev-warn)]/10 border border-[var(--dev-warn)]/30 rounded px-2 py-1.5">
+            <div className="flex items-center gap-2 text-[10px] font-mono-num text-[var(--muted-foreground)] bg-[var(--muted-foreground)]/10 border border-[var(--muted-foreground)]/30 rounded px-2 py-1.5">
               <AlertTriangle className="h-3 w-3" />
               stub output — not AI-generated yet. When an LLM API key is wired
               up (POST /api/llm/hint), this same UI will show real generated hints.

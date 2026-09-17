@@ -171,7 +171,7 @@ export function GoalsPanel() {
                         size="sm"
                         variant="ghost"
                         onClick={() => onDelete(g.id)}
-                        className="h-5 w-5 p-0 text-muted-foreground hover:text-[var(--dev-danger)]"
+                        className="h-5 w-5 p-0 text-muted-foreground hover:text-[var(--muted-foreground)]"
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>

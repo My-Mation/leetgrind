@@ -87,9 +87,9 @@ export function SuggestionsPanel() {
 
   if (suggestions.isError || !suggestions.data) {
     return (
-      <Card className="bg-card/40 border-[var(--dev-danger)]/30">
+      <Card className="bg-card/40 border-[var(--muted-foreground)]/30">
         <CardContent className="p-6">
-          <div className="font-mono-num text-sm text-[var(--dev-danger)]">
+          <div className="font-mono-num text-sm text-[var(--muted-foreground)]">
             suggestions unavailable — sync your profile first
           </div>
         </CardContent>

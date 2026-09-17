@@ -18,9 +18,9 @@ import { useAppStore } from "@/store/useAppStore";
 import { CheckCircle2, ExternalLink, History, ArrowRight } from "lucide-react";
 
 const DIFF_COLOR: Record<string, string> = {
-  EASY: "var(--dev-success)",
-  MEDIUM: "var(--dev-warn)",
-  HARD: "var(--dev-danger)",
+  EASY: "var(--muted-foreground)",
+  MEDIUM: "var(--muted-foreground)",
+  HARD: "var(--muted-foreground)",
 };
 
 const DIFF_LABEL: Record<string, string> = {
@@ -37,10 +37,10 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 const SOURCE_COLOR: Record<string, string> = {
-  RECENT: "var(--chart-3)",
-  PASTED: "var(--chart-2)",
-  PASTE: "var(--chart-2)",
-  EXTENSION: "var(--chart-4)",
+  RECENT: "var(--primary)",
+  PASTED: "var(--primary)",
+  PASTE: "var(--primary)",
+  EXTENSION: "var(--primary)",
 };
 
 type SortBy = "id" | "title" | "difficulty" | "recent";
@@ -200,7 +200,7 @@ export function SolvedHistoryPanel() {
             ))}
           </div>
         ) : history.isError || !history.data ? (
-          <div className="text-xs text-[var(--dev-danger)] font-mono-num">
+          <div className="text-xs text-[var(--muted-foreground)] font-mono-num">
             failed to load solved history
           </div>
         ) : history.data.items.length === 0 ? (

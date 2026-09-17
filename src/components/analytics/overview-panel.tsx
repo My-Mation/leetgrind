@@ -94,9 +94,9 @@ export function OverviewPanel() {
 
   if (profile.isError || !profile.data) {
     return (
-      <Card className="bg-card/40 border-[var(--dev-danger)]/30">
+      <Card className="bg-card/40 border-[var(--muted-foreground)]/30">
         <CardContent className="p-6">
-          <div className="font-mono-num text-sm text-[var(--dev-danger)]">
+          <div className="font-mono-num text-sm text-[var(--muted-foreground)]">
             profile not loaded — sync your username above
           </div>
         </CardContent>
@@ -124,21 +124,21 @@ export function OverviewPanel() {
           label="Easy"
           value={d.stats.easy}
           total={easyTotal}
-          color="var(--dev-success)"
+          color="var(--primary)"
           icon={Target}
         />
         <StatCard
           label="Medium"
           value={d.stats.medium}
           total={medTotal}
-          color="var(--dev-warn)"
+          color="var(--primary)"
           icon={TrendingUp}
         />
         <StatCard
           label="Hard"
           value={d.stats.hard}
           total={hardTotal}
-          color="var(--dev-danger)"
+          color="var(--primary)"
           icon={Flame}
         />
       </div>
@@ -146,7 +146,7 @@ export function OverviewPanel() {
       {/* Streak + rank inline */}
       <div className="flex flex-wrap gap-2">
         <Badge variant="outline" className="font-mono-num gap-1.5">
-          <Flame className="h-3 w-3 text-[var(--dev-warn)]" />
+          <Flame className="h-3 w-3 text-primary" />
           streak: <span className="text-foreground">{d.streak}d</span>
         </Badge>
         <Badge variant="outline" className="font-mono-num gap-1.5">
@@ -157,7 +157,7 @@ export function OverviewPanel() {
           </span>
         </Badge>
         <Badge variant="outline" className="font-mono-num gap-1.5">
-          <Target className="h-3 w-3" />
+          <Target className="h-3 w-3 text-primary" />
           active: <span className="text-foreground">{d.totalActiveDays}d</span>
         </Badge>
         <Badge variant="outline" className="font-mono-num gap-1.5">

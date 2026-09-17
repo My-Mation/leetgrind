@@ -20,7 +20,7 @@ const chartConfig = {
   },
   daily: {
     label: "daily solves",
-    color: "var(--chart-2)",
+    color: "var(--primary)",
   },
 } satisfies ChartConfig;
 
@@ -98,7 +98,7 @@ export function ProgressChart() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-xs text-[var(--dev-danger)] font-mono-num">
+          <div className="text-xs text-[var(--muted-foreground)] font-mono-num">
             failed to load progress
           </div>
         </CardContent>

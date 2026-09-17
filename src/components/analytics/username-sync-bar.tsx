@@ -84,13 +84,13 @@ export function UsernameSyncBar() {
         )}
         {profile.data && (
           <Badge variant="outline" className="gap-1.5 font-mono-num">
-            <CheckCircle2 className="h-3 w-3 text-[var(--dev-success)]" />
+            <CheckCircle2 className="h-3 w-3 text-[var(--primary)]" />
             <span className="text-muted-foreground">solved:</span>
             <span className="text-foreground">{profile.data.stats.total}</span>
           </Badge>
         )}
         {profile.isError && (
-          <Badge variant="outline" className="gap-1.5 border-[var(--dev-danger)]/40 text-[var(--dev-danger)] font-mono-num">
+          <Badge variant="outline" className="gap-1.5 border-[var(--muted-foreground)]/40 text-[var(--muted-foreground)] font-mono-num">
             <AlertTriangle className="h-3 w-3" />
             profile load error
           </Badge>
@@ -100,7 +100,7 @@ export function UsernameSyncBar() {
             variant="outline"
             className={cn(
               "gap-1.5 font-mono-num",
-              cacheStale && "border-[var(--dev-warn)]/40 text-[var(--dev-warn)]"
+              cacheStale && "border-[var(--muted-foreground)]/40 text-[var(--muted-foreground)]"
             )}
           >
             <span className="text-muted-foreground">problem db:</span>
@@ -111,7 +111,7 @@ export function UsernameSyncBar() {
 
       {/* Stale cache banner */}
       {cacheStale && (
-        <div className="rounded-md border border-[var(--dev-warn)]/30 bg-[var(--dev-warn)]/5 px-3 py-2 text-xs text-[var(--dev-warn)] flex items-start gap-2">
+        <div className="rounded-md border border-[var(--muted-foreground)]/30 bg-[var(--muted-foreground)]/5 px-3 py-2 text-xs text-[var(--muted-foreground)] flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
           <div>
             <span className="font-mono-num">{cache.data?.cached === 0 ? "Problem DB is empty" : "Problem DB is stale"}</span>

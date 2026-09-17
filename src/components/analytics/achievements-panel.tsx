@@ -47,9 +47,9 @@ interface AchievementCtx {
 }
 
 const TIER_COLOR: Record<string, string> = {
-  bronze: "oklch(0.65 0.07 55)",
-  silver: "oklch(0.7 0.01 240)",
-  gold: "oklch(0.78 0.12 80)",
+  bronze: "var(--primary)",
+  silver: "var(--primary)",
+  gold: "var(--primary)",
   platinum: "var(--primary)",
 };
 
@@ -369,7 +369,6 @@ function AchievementCard({
   ctx: AchievementCtx;
   unlocked: boolean;
 }) {
-  const color = TIER_COLOR[a.tier];
   const progress = a.progress?.(ctx);
   const pct = progress ? Math.min(100, (progress.current / progress.target) * 100) : 0;
   const Icon = a.icon;
@@ -377,22 +376,21 @@ function AchievementCard({
   return (
     <div
       className={cn(
-        "rounded-md border p-2.5 space-y-1.5 transition-colors",
+        "rounded-md border p-2.5 space-y-1.5",
         unlocked
-          ? "bg-muted/15 border-border/60 hover:border-primary/40"
+          ? "bg-muted/15 border-border/40"
           : "bg-muted/5 border-border/40 opacity-70"
       )}
-      style={unlocked ? { borderColor: `color-mix(in oklch, ${color} 35%, var(--border))` } : undefined}
     >
       <div className="flex items-start gap-2">
         <div
           className="flex items-center justify-center h-7 w-7 rounded-md shrink-0"
           style={{
-            background: unlocked ? `color-mix(in oklch, ${color} 18%, transparent)` : "var(--muted)",
+            background: unlocked ? "var(--muted)" : "var(--muted)",
           }}
         >
           {unlocked ? (
-            <Icon className="h-3.5 w-3.5" style={{ color }} />
+            <Icon className="h-3.5 w-3.5 text-primary" />
           ) : (
             <Lock className="h-3 w-3 text-muted-foreground" />
           )}
@@ -415,16 +413,13 @@ function AchievementCard({
           <div className="h-0.5 bg-muted/40 rounded-full overflow-hidden">
             <div
               className="h-full rounded-full transition-all"
-              style={{ width: `${pct}%`, background: color }}
+              style={{ width: `${pct}%`, background: "var(--primary)" }}
             />
           </div>
         </div>
       )}
       {unlocked && (
-        <div
-          className="text-[9px] uppercase tracking-wider font-mono-num"
-          style={{ color }}
-        >
+        <div className="text-[9px] uppercase tracking-wider font-mono-num text-muted-foreground">
           {a.tier} · unlocked
         </div>
       )}

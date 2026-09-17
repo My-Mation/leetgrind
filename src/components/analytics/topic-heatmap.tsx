@@ -5,20 +5,19 @@ import { Grid3x3 } from "lucide-react";
 import type { TopicBadge } from "@/lib/api";
 
 function heatColor(solved: number, max: number): string {
-  // 0 -> card bg / very dark ; max -> emerald ; mid -> blend
+  // 0 -> card bg / very dark ; max -> primary ; mid -> blend
   if (max === 0) return "transparent";
   const ratio = solved / max;
-  if (ratio === 0) return "oklch(0.2 0.005 240)";
-  // interpolate from muted -> emerald via oklch lightness
-  const l = 0.22 + 0.45 * ratio; // 0.22 -> 0.67
-  const c = 0.02 + 0.16 * ratio;
-  return `oklch(${l} ${c} 160)`;
+  if (ratio === 0) return "var(--muted)";
+  // Use primary color at varying intensities via color-mix
+  const pct = Math.round(20 + 60 * ratio); // 20% -> 80% primary
+  return `color-mix(in oklch, var(--primary) ${pct}%, var(--muted))`;
 }
 
 function textColor(solved: number, max: number): string {
-  if (max === 0 || solved === 0) return "oklch(0.65 0.01 240)";
+  if (max === 0 || solved === 0) return "var(--muted-foreground)";
   const ratio = solved / max;
-  return ratio > 0.4 ? "oklch(0.13 0.005 240)" : "oklch(0.96 0 0)";
+  return ratio > 0.4 ? "var(--background)" : "var(--foreground)";
 }
 
 export function TopicHeatmap({ topicBadges }: { topicBadges: TopicBadge[] }) {
