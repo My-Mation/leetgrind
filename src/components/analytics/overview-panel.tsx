@@ -14,6 +14,8 @@ import { MasteryPanel } from "./mastery-panel";
 import { GoalsPanel } from "./goals-panel";
 import { AchievementsPanel } from "./achievements-panel";
 import { DifficultyDonut } from "./difficulty-donut";
+import { TopicRadarChart } from "./topic-radar-chart";
+import { WeaknessAnalysisPanel } from "./weakness-analysis-panel";
 import { Trophy, Flame, Target, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -170,13 +172,15 @@ export function OverviewPanel() {
       {/* Calendar heatmap — full width */}
       <CalendarHeatmap />
 
-      {/* Progress + Difficulty donut */}
+      {/* Progress + Difficulty donut + Topic radar */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2">
           <ProgressChart />
         </div>
         <DifficultyDonut />
       </div>
+
+      <TopicRadarChart />
 
       {/* Mastery panel — full width */}
       <MasteryPanel />
@@ -189,11 +193,13 @@ export function OverviewPanel() {
         <RecentActivity recent={d.recent} />
       </div>
 
-      {/* Goals + Achievements */}
+      {/* Weakness analysis + Goals + Achievements */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <WeaknessAnalysisPanel />
         <GoalsPanel />
-        <AchievementsPanel />
       </div>
+
+      <AchievementsPanel />
 
       {/* Mastery bars */}
       <MasteryBars topicBadges={d.topicBadges} />

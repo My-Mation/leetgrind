@@ -228,11 +228,11 @@ export function useIngest() {
     mutationFn: async ({
       username,
       ids,
-      source = "PASTE",
+      source = "PASTED",
     }: {
       username: string;
       ids: number[];
-      source?: "PASTE" | "EXTENSION";
+      source?: "PASTED" | "EXTENSION";
     }) => {
       const r = await fetch("/api/ingest", {
         method: "POST",
@@ -419,6 +419,138 @@ export function useDeleteGoal() {
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["goals", vars.username] });
+    },
+  });
+}
+
+// ---- Sync logs ----
+
+export interface SyncLogEntry {
+  id: string;
+  kind: string;
+  status: string;
+  durationMs: number;
+  detail: string | null;
+  createdAt: string;
+}
+export interface SyncLogsResp {
+  username: string;
+  logs: SyncLogEntry[];
+  stats: {
+    total: number;
+    ok: number;
+    error: number;
+    byKind: Record<string, number>;
+    avgDurationMs: number;
+    lastError: SyncLogEntry | null;
+  };
+}
+
+export function useSyncLogs(username: string | undefined, limit = 100) {
+  return useQuery({
+    queryKey: ["sync-logs", username, limit],
+    queryFn: async () => {
+      if (!username) throw new Error("no username");
+      const r = await fetch(
+        `/api/sync-logs?username=${encodeURIComponent(username)}&limit=${limit}`
+      );
+      if (!r.ok) throw new Error("sync-logs fetch failed");
+      return (await r.json()) as SyncLogsResp;
+    },
+    enabled: !!username,
+  });
+}
+
+// ---- Solved history ----
+
+export interface SolvedHistoryItem {
+  id: string;
+  slug: string;
+  frontendId: number | null;
+  title: string | null;
+  difficulty: "EASY" | "MEDIUM" | "HARD" | null;
+  topicTags: { name: string; slug: string }[];
+  acRate: number | null;
+  source: "RECENT" | "PASTED" | "EXTENSION";
+  solvedAt: string;
+  url: string;
+}
+export interface SolvedHistoryResp {
+  username: string;
+  items: SolvedHistoryItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pageCount: number;
+  bySource: { RECENT: number; PASTED: number; EXTENSION: number };
+}
+
+export function useSolvedHistory(
+  username: string | undefined,
+  opts: { page?: number; pageSize?: number; source?: string } = {}
+) {
+  const sp = new URLSearchParams();
+  if (opts.page) sp.set("page", String(opts.page));
+  if (opts.pageSize) sp.set("pageSize", String(opts.pageSize));
+  if (opts.source) sp.set("source", opts.source);
+  return useQuery({
+    queryKey: ["solved-history", username, sp.toString()],
+    queryFn: async () => {
+      if (!username) throw new Error("no username");
+      const r = await fetch(
+        `/api/solved-history?username=${encodeURIComponent(username)}&${sp.toString()}`
+      );
+      if (!r.ok) throw new Error("solved-history fetch failed");
+      return (await r.json()) as SolvedHistoryResp;
+    },
+    enabled: !!username,
+  });
+}
+
+// ---- Export / Reset ----
+
+export function useExportData() {
+  return useMutation({
+    mutationFn: async (username: string) => {
+      const r = await fetch(`/api/export?username=${encodeURIComponent(username)}`);
+      if (!r.ok) throw new Error("export failed");
+      const blob = await r.blob();
+      // Extract filename from Content-Disposition
+      const cd = r.headers.get("Content-Disposition") ?? "";
+      const match = cd.match(/filename="([^"]+)"/);
+      const filename = match?.[1] ?? `leetgrid-${username}.json`;
+      // Trigger download
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      return { filename };
+    },
+  });
+}
+
+export function useResetData() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (username: string) => {
+      const r = await fetch(`/api/reset?username=${encodeURIComponent(username)}`, {
+        method: "DELETE",
+      });
+      if (!r.ok) throw new Error("reset failed");
+      return r.json();
+    },
+    onSuccess: (_, username) => {
+      qc.invalidateQueries({ queryKey: ["profile", username] });
+      qc.invalidateQueries({ queryKey: ["suggestions", username] });
+      qc.invalidateQueries({ queryKey: ["goals", username] });
+      qc.invalidateQueries({ queryKey: ["solved-history", username] });
+      qc.invalidateQueries({ queryKey: ["sync-logs", username] });
+      qc.invalidateQueries({ queryKey: ["calendar", username] });
+      qc.invalidateQueries({ queryKey: ["mastery", username] });
     },
   });
 }

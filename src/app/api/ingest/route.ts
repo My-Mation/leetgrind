@@ -2,7 +2,7 @@
 // Body: {
 //   username: string,
 //   problems: Array<{ frontendId: number } | { slug: string } | { title: string } | number>,
-//   source?: "EXTENSION" | "PASTE"
+//   source?: "EXTENSION" | "PASTED"
 // }
 // This is the future-proof endpoint for a browser extension to push the full
 // list of solved problems, OR for the user to manually paste a list of IDs.
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   let body: {
     username?: string;
     problems?: (number | IngestItem)[];
-    source?: "EXTENSION" | "PASTE";
+    source?: "EXTENSION" | "PASTED";
   } = {};
   try {
     body = await req.json();
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "username required" }, { status: 400 });
   }
   const problems = body.problems ?? [];
-  const source = body.source === "EXTENSION" ? "EXTENSION" : "PASTE";
+  const source = body.source === "EXTENSION" ? "EXTENSION" : "PASTED";
 
   if (!Array.isArray(problems) || problems.length === 0) {
     return Response.json({ error: "problems[] required" }, { status: 400 });
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
   const resolvedMarkers: {
     problemSlug: string;
     problemFrontendId: number | null;
-    source: "EXTENSION" | "PASTE";
+    source: "EXTENSION" | "PASTED";
     solvedAt: Date;
   }[] = [];
   for (const pair of pairs) {
@@ -130,8 +130,8 @@ export async function POST(req: NextRequest) {
     upserted++;
   }
 
-  // If source is PASTE and items are frontendIds, also update pastedSolvedJson
-  if (source === "PASTE" && frontendIds.length > 0) {
+  // If source is PASTED and items are frontendIds, also update pastedSolvedJson
+  if (source === "PASTED" && frontendIds.length > 0) {
     const existing: number[] = JSON.parse(user.pastedSolvedJson || "[]");
     const merged = Array.from(new Set([...existing, ...frontendIds])).sort((a, b) => a - b);
     await db.userSync.update({

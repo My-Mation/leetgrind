@@ -119,3 +119,35 @@ Stage Summary:
 - Goals endpoint verified: created "Hit 500 solves" goal, progress shows 127/500 = 25.4%
 - All endpoints tested via curl, all components verified via agent-browser
 - Lint clean
+
+---
+Task ID: 4
+Agent: main (Z.ai Code)
+Task: Add sync logs viewer, export/reset data, topic radar chart, weakness analysis, solved-history endpoint
+
+Work Log:
+- Created 4 new API routes:
+  - GET /api/sync-logs — returns recent sync log entries with kind/status/durationMs/detail/createdAt + aggregate stats (ok/error counts, avg duration, lastError)
+  - GET /api/export — returns full user data as downloadable JSON (profile, topics, solved markers with topic tags, pasted IDs, recent submissions, sources breakdown); triggers browser download with Content-Disposition header
+  - DELETE /api/reset — wipes UserSync + cascade relations (TopicStat, SolvedMarker, Goal) for a username; preserves SyncLog for audit; logs the reset action
+  - GET /api/solved-history — paginated list of all SolvedMarkers with cross-referenced problem metadata + bySource breakdown
+- Added TanStack Query hooks: useSyncLogs, useSolvedHistory, useExportData (triggers download via blob), useResetData (invalidates all related queries)
+- Built new dashboard components:
+  - TopicRadarChart — Recharts RadarChart showing top 12 topics by solve count (returns null if <3 topics so empty users don't see a broken chart)
+  - WeaknessAnalysisPanel — derives from mastery data, shows "BLIND SPOTS" (topics with 0 solves, color-coded red, click-to-open on Leetcode) + "UNDER-DEVELOPED" (<5 solves, amber). Ignores topics with <10 total problems.
+  - SyncLogsPanel — scrollable list of recent sync events with status icons, duration, time-ago, and detail string; header shows ok/error counts + avg duration
+- Added Data Management card to Settings panel with "export json" button + "reset all data" button (wrapped in AlertDialog confirmation modal). Reset clears local store too.
+- Fixed source string inconsistency: changed "PASTE" → "PASTED" everywhere (ingest route, api.ts, schema comment); added backward-compat filter for existing "PASTE" records in export + solved-history endpoints
+- Wired new components into Overview panel layout: TopicRadarChart after Progress+Donut row, WeaknessAnalysisPanel alongside GoalsPanel
+- Verified end-to-end with My_Mation:
+  - Blind spots (8 topics with 0 solves): Prefix Sum (243), Counting (188), Heap (185), Graph Theory (151), Number Theory (95), Database (94), Segment Tree (72), Ordered Set (65)
+  - Under-developed: Sliding Window 1/144 (1%), etc.
+  - Topic radar shows Array (67), String (33), Math (28), Hash Table (19), Two Pointers (17), DP (16), Sorting (16), Tree (13), Binary Tree (13), Binary Search (12), DFS (12), Matrix (11)
+  - Sync log shows all SUGGESTIONS + PROFILE SYNC events with durations
+  - Export triggered download of `leetgrid-My_Mation-2026-09-17.json` containing profile + 30 topics + 1 solved marker with full metadata
+- Lint clean, page returns 200
+
+Stage Summary:
+- Overview now has: stat cards + badges + calendar heatmap + progress chart + difficulty donut + topic radar + mastery panel + topic heatmap + recent activity + weakness analysis + goals + achievements + mastery bars (13 sections)
+- Settings now has: active session + auto-poll toggle + color scheme picker + 30-theme grid + problem DB sync + paste solved IDs + future extension docs + LLM stub docs + data management (export/reset) + sync log viewer (10 cards)
+- Total backend endpoints: /api/leetcode/{sync,sync-problems}, /api/suggestions, /api/problems, /api/ingest, /api/llm/hint, /api/calendar, /api/mastery, /api/goals, /api/sync-logs, /api/export, /api/reset, /api/solved-history

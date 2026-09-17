@@ -6,7 +6,10 @@ import {
   useProblemCache,
   useSyncProblems,
   useIngest,
+  useExportData,
+  useResetData,
 } from "@/lib/api";
+import { SyncLogsPanel } from "./sync-logs-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +17,17 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { ThemePicker } from "@/components/theme-picker";
 import { THEMES } from "@/lib/themes";
 import {
@@ -27,6 +41,8 @@ import {
   Terminal,
   Palette,
   Check,
+  Trash2,
+  Upload,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -35,11 +51,52 @@ export function SettingsPanel() {
   const cache = useProblemCache();
   const syncProblems = useSyncProblems();
   const ingest = useIngest();
+  const exportMut = useExportData();
+  const resetMut = useResetData();
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(
     null
   );
   const [pasteText, setPasteText] = useState("");
   const { toast } = useToast();
+
+  const onExport = async () => {
+    if (!username) {
+      toast({ title: "No profile to export", variant: "destructive" });
+      return;
+    }
+    try {
+      const r = await exportMut.mutateAsync(username);
+      toast({
+        title: "Exported",
+        description: r.filename,
+      });
+    } catch (e: any) {
+      toast({
+        title: "Export failed",
+        description: e?.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const onReset = async () => {
+    if (!username) return;
+    try {
+      const r = await resetMut.mutateAsync(username);
+      toast({
+        title: "Data wiped",
+        description: r.deleted ? `cleared ${r.deleted.username} (was ${r.deleted.totalSolved} solved)` : "no data",
+      });
+      // Clear local store too
+      setUsername("");
+    } catch (e: any) {
+      toast({
+        title: "Reset failed",
+        description: e?.message,
+        variant: "destructive",
+      });
+    }
+  };
 
   const onSyncProblems = async () => {
     setProgress({ done: 0, total: 0 });
@@ -332,6 +389,81 @@ Content-Type: application/json
           </pre>
         </CardContent>
       </Card>
+
+      {/* Data management — export / reset */}
+      <Card className="bg-card/40 border-border/60">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
+            <Database className="h-4 w-4 text-primary" />
+            data management
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 pt-0">
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Export your solved-marker history, topic coverage, and profile stats
+            as a downloadable JSON file. Or wipe everything for this username
+            (UserSync, TopicStats, SolvedMarkers, Goals). SyncLogs are kept for audit.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={onExport}
+              disabled={!username || exportMut.isPending}
+              variant="outline"
+              size="sm"
+              className="gap-2 font-mono-num"
+            >
+              {exportMut.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              export json
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  disabled={!username || resetMut.isPending}
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 font-mono-num text-[var(--dev-danger)] hover:text-[var(--dev-danger)] hover:bg-[var(--dev-danger)]/10"
+                >
+                  {resetMut.isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3.5 w-3.5" />
+                  )}
+                  reset all data
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="font-mono-num">
+                    wipe all data for {username}?
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This permanently deletes your synced profile, topic stats,
+                    solved markers, and goals from the local database. SyncLogs
+                    are kept. The action is irreversible — but you can re-sync
+                    from Leetcode afterwards.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="font-mono-num">cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={onReset}
+                    className="font-mono-num bg-[var(--dev-danger)] text-white hover:bg-[var(--dev-danger)]/90"
+                  >
+                    wipe
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Sync log */}
+      <SyncLogsPanel />
     </div>
   );
 }
