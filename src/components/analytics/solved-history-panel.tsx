@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useSolvedHistory } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
-import { CheckCircle2, ExternalLink, Loader2, History } from "lucide-react";
+import { CheckCircle2, ExternalLink, Loader2, History, ArrowRight } from "lucide-react";
 import { useState } from "react";
 
 const DIFF_COLOR: Record<string, string> = {
@@ -40,10 +40,12 @@ function fmtAgo(iso: string): string {
 
 export function SolvedHistoryPanel() {
   const username = useAppStore((s) => s.username);
+  const setTab = useAppStore((s) => s.setTab);
   const [sourceFilter, setSourceFilter] = useState<string>("");
+  const [pageSize, setPageSize] = useState(50);
   const history = useSolvedHistory(username || undefined, {
     page: 1,
-    pageSize: 30,
+    pageSize,
     source: sourceFilter || undefined,
   });
 
@@ -82,25 +84,37 @@ export function SolvedHistoryPanel() {
           <div className="flex flex-wrap gap-1.5 pt-1">
             <FilterChip
               active={!sourceFilter}
-              onClick={() => setSourceFilter("")}
+              onClick={() => {
+                setSourceFilter("");
+                setPageSize(50);
+              }}
               label="all"
               count={history.data.total}
             />
             <FilterChip
               active={sourceFilter === "PASTED"}
-              onClick={() => setSourceFilter("PASTED")}
+              onClick={() => {
+                setSourceFilter("PASTED");
+                setPageSize(50);
+              }}
               label="pasted"
               count={history.data.bySource.PASTED}
             />
             <FilterChip
               active={sourceFilter === "RECENT"}
-              onClick={() => setSourceFilter("RECENT")}
+              onClick={() => {
+                setSourceFilter("RECENT");
+                setPageSize(50);
+              }}
               label="recent"
               count={history.data.bySource.RECENT}
             />
             <FilterChip
               active={sourceFilter === "EXTENSION"}
-              onClick={() => setSourceFilter("EXTENSION")}
+              onClick={() => {
+                setSourceFilter("EXTENSION");
+                setPageSize(50);
+              }}
               label="extension"
               count={history.data.bySource.EXTENSION}
             />
@@ -128,83 +142,107 @@ export function SolvedHistoryPanel() {
             </div>
           </div>
         ) : (
-          <ScrollArea className="max-h-96">
-            <ul className="space-y-0.5 pr-2">
-              {history.data.items.map((item) => {
-                const diffColor = item.difficulty ? DIFF_COLOR[item.difficulty] : "var(--muted-foreground)";
-                const sourceColor = SOURCE_COLOR[item.source] ?? "var(--muted-foreground)";
-                return (
-                  <li
-                    key={item.id}
-                    className="flex items-center gap-2 px-2 py-1.5 rounded text-xs hover:bg-muted/30 transition-colors group"
-                  >
-                    <CheckCircle2
-                      className="h-3 w-3 shrink-0"
-                      style={{ color: sourceColor }}
-                    />
-                    {item.frontendId && (
-                      <span className="font-mono-num text-[10px] text-muted-foreground w-10 shrink-0">
-                        #{item.frontendId}
-                      </span>
-                    )}
-                    {item.difficulty && (
-                      <span
-                        className="text-[9px] uppercase tracking-wider font-mono-num px-1 py-0.5 rounded shrink-0"
-                        style={{ color: diffColor, background: `color-mix(in oklch, ${diffColor} 12%, transparent)` }}
-                      >
-                        {item.difficulty[0]}
-                      </span>
-                    )}
-                    <button
-                      onClick={() =>
-                        window.open(item.url, "_blank", "noopener,noreferrer")
-                      }
-                      className="text-xs text-left truncate hover:text-primary transition-colors flex-1 min-w-0"
-                      title={item.title ?? item.slug}
+          <>
+            <ScrollArea className="max-h-96">
+              <ul className="space-y-0.5 pr-2">
+                {history.data.items.map((item) => {
+                  const diffColor = item.difficulty ? DIFF_COLOR[item.difficulty] : "var(--muted-foreground)";
+                  const sourceColor = SOURCE_COLOR[item.source] ?? "var(--muted-foreground)";
+                  return (
+                    <li
+                      key={item.id}
+                      className="flex items-center gap-2 px-2 py-1.5 rounded text-xs hover:bg-muted/30 transition-colors group"
                     >
-                      {item.title ?? item.slug}
-                    </button>
-                    {/* Tags (hidden on small) */}
-                    <div className="hidden md:flex gap-1 shrink-0">
-                      {item.topicTags.slice(0, 2).map((t) => (
-                        <Badge
-                          key={t.slug}
-                          variant="outline"
-                          className="text-[9px] font-mono-num h-4 px-1"
+                      <CheckCircle2
+                        className="h-3 w-3 shrink-0"
+                        style={{ color: sourceColor }}
+                      />
+                      {item.frontendId && (
+                        <span className="font-mono-num text-[10px] text-muted-foreground w-10 shrink-0">
+                          #{item.frontendId}
+                        </span>
+                      )}
+                      {item.difficulty && (
+                        <span
+                          className="text-[9px] uppercase tracking-wider font-mono-num px-1 py-0.5 rounded shrink-0"
+                          style={{ color: diffColor, background: `color-mix(in oklch, ${diffColor} 12%, transparent)` }}
                         >
-                          {t.name}
-                        </Badge>
-                      ))}
-                    </div>
-                    <span
-                      className="text-[9px] font-mono-num uppercase tracking-wider shrink-0"
-                      style={{ color: sourceColor }}
-                    >
-                      {SOURCE_LABEL[item.source] ?? item.source.toLowerCase()}
-                    </span>
-                    <span className="font-mono-num text-[9px] text-muted-foreground/70 shrink-0 w-10 text-right">
-                      {fmtAgo(item.solvedAt)}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={() =>
-                        window.open(item.url, "_blank", "noopener,noreferrer")
-                      }
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-            {history.data.pageCount > 1 && (
-              <div className="text-[10px] text-muted-foreground text-center py-2 font-mono-num">
-                showing page {history.data.page} of {history.data.pageCount} · use the problems tab with solved=true filter for full pagination
+                          {item.difficulty[0]}
+                        </span>
+                      )}
+                      <button
+                        onClick={() =>
+                          window.open(item.url, "_blank", "noopener,noreferrer")
+                        }
+                        className="text-xs text-left truncate hover:text-primary transition-colors flex-1 min-w-0"
+                        title={item.title ?? item.slug}
+                      >
+                        {item.title ?? item.slug}
+                      </button>
+                      {/* Tags (hidden on small) */}
+                      <div className="hidden md:flex gap-1 shrink-0">
+                        {item.topicTags.slice(0, 2).map((t) => (
+                          <Badge
+                            key={t.slug}
+                            variant="outline"
+                            className="text-[9px] font-mono-num h-4 px-1"
+                          >
+                            {t.name}
+                          </Badge>
+                        ))}
+                      </div>
+                      <span
+                        className="text-[9px] font-mono-num uppercase tracking-wider shrink-0"
+                        style={{ color: sourceColor }}
+                      >
+                        {SOURCE_LABEL[item.source] ?? item.source.toLowerCase()}
+                      </span>
+                      <span className="font-mono-num text-[9px] text-muted-foreground/70 shrink-0 w-10 text-right">
+                        {fmtAgo(item.solvedAt)}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() =>
+                          window.open(item.url, "_blank", "noopener,noreferrer")
+                        }
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </ScrollArea>
+            {/* Footer with load more / see all */}
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/40 mt-2">
+              <span className="text-[10px] font-mono-num text-muted-foreground">
+                showing {history.data.items.length} of {history.data.total}
+              </span>
+              <div className="flex gap-1.5">
+                {history.data.items.length < history.data.total && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setPageSize((n) => Math.min(history.data!.total, n + 50))}
+                    className="h-6 text-[10px] font-mono-num gap-1"
+                  >
+                    load more
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setTab("problems")}
+                  className="h-6 text-[10px] font-mono-num gap-1 text-muted-foreground hover:text-primary"
+                >
+                  browse all
+                  <ArrowRight className="h-3 w-3" />
+                </Button>
               </div>
-            )}
-          </ScrollArea>
+            </div>
+          </>
         )}
       </CardContent>
     </Card>

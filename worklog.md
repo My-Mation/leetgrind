@@ -215,3 +215,27 @@ Stage Summary:
 - New components: SolvedHistoryPanel (lists all solved markers with full metadata)
 - Schema additions: submissionCalendarJson on UserSync
 - For My_Mation: 25 active days in 365d, 238 submissions, max 128 in one day (was a marathon!)
+
+---
+Task ID: 6
+Agent: main (Z.ai Code)
+Task: Fix 4 user-reported issues: solved indicator not showing everywhere, calendar counting submissions, UI error near #108, no algorithm explanation
+
+Work Log:
+- Fixed /api/problems route: solvedSlugs was only built when `solvedFilter !== "any"`, meaning the green checkmark only appeared when a solved filter was applied. Changed to always build solvedSlugs when username exists — every problem row now shows solved/unsolved indicator. Verified: #1-9 show solved=True (in user's pasted list), #10 shows solved=False (not pasted).
+- Implemented DB-level solved filter using `titleSlug: { in: [...] }` for solved=true and `notIn: [...]` for solved=false. Previously the filter wasn't actually being applied at the DB level. Verified: solved=true returns 128 (all pasted), solved=false returns 3144 (3272 total - 128 solved).
+- Updated CalendarHeatmap header to drop submission count per user request ("dont count no of submission"). New format: "1d streak · 25 active days in last 365d · peak X/day". Submission count only visible in cell tooltips now.
+- SolvedHistoryPanel: increased default pageSize from 30 → 50, added "load more" button (50 → 100 → all) + "browse all" link to Problems tab. Verified: 50 items → click load more → 100 items.
+- Added prominent "how it works" toggle button in SuggestionsPanel header. When expanded, shows all 6 factors with:
+  - name + description (what it measures)
+  - weight + score range (e.g. topic gap: weight 0.30, range 0–30)
+  - cluster assignment explanation ("top 3 by score with topic solved this week → stay-in-lane; next 5 by topic-gap → fill-the-gap; top 2 hard with prereqs met → stretch")
+- Lint clean, page returns 200
+
+Stage Summary:
+- 4 user-reported issues all fixed and browser-verified:
+  1. Solved checkmarks now show on EVERY problem row in Problems tab (when username set)
+  2. Calendar no longer shows submission count in header — shows streak + active days + peak instead
+  3. SolvedHistoryPanel paginates properly with load-more + browse-all link (was capped at 30 before)
+  4. "how it works" toggle in Suggestions shows the full algorithm: 6 factors, weights, ranges, cluster assignment logic
+- For My_Mation: Problems tab now correctly shows 128 solved problems with green checkmarks across all 3272 free problems; calendar shows "1d streak · 25 active days · peak 128/day"; suggestions panel explains the scoring formula on demand

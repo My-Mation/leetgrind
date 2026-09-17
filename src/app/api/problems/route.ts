@@ -36,9 +36,10 @@ export async function GET(req: NextRequest) {
     where.topicTagsJson = { contains: `"slug":"${topic}"` };
   }
 
-  // Solved filter requires username lookup
+  // Always build solvedSlugs when username is set (so the solved checkmark
+  // shows on every problem row, not just when a solved filter is applied).
   let solvedSlugs: Set<string> | null = null;
-  if (solvedFilter !== "any" && username) {
+  if (username) {
     const user = await db.userSync.findUnique({
       where: { username },
       include: { solvedMarkers: { select: { problemSlug: true } } },
@@ -54,6 +55,25 @@ export async function GET(req: NextRequest) {
         for (const p of pasted) solvedSlugs.add(p.titleSlug);
       }
     }
+  }
+
+  // Apply solved filter at the DB level using titleSlug IN/NOTIN solvedSlugs
+  if (solvedSlugs && solvedSlugs.size > 0) {
+    const slugArr = Array.from(solvedSlugs);
+    if (solvedFilter === "true") {
+      where.titleSlug = { in: slugArr };
+    } else if (solvedFilter === "false") {
+      where.titleSlug = { notIn: slugArr };
+    }
+  } else if (solvedFilter === "true") {
+    // user has 0 solved — return empty
+    return Response.json({
+      items: [],
+      total: 0,
+      page,
+      pageSize,
+      pageCount: 0,
+    });
   }
 
   const [total, items] = await Promise.all([

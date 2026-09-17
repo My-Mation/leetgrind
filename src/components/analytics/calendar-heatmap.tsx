@@ -138,7 +138,10 @@ export function CalendarHeatmap() {
             )}
           </Badge>
           <span className="text-muted-foreground text-xs font-normal ml-1">
-            {d.streak}d streak · {d.activeDays} active · {d.totalInWindow} submissions in {d.windowDays}d
+            {d.streak}d streak · {d.activeDays} active days in last {d.windowDays}d
+            {d.maxInDay > 0 && (
+              <> · peak {d.maxInDay}/day</>
+            )}
           </span>
         </CardTitle>
       </CardHeader>
