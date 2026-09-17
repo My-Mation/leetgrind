@@ -77,25 +77,23 @@ export async function GET(req: NextRequest) {
     entry.count += cnt;
   }
 
-  // Also apply SolvedMarkers (for sources other than the official calendar)
+  // Also apply SolvedMarkers — but ONLY for RECENT and EXTENSION sources.
+  // PASTED markers are user-added and their solvedAt is "now" (when the user
+  // pasted them), NOT when they actually solved the problem. Counting them
+  // would inflate today's cell with e.g. 128 submissions, which is wrong.
+  // The official Leetcode submissionCalendar already covers real activity.
   for (const m of user.solvedMarkers) {
+    if (m.source !== "RECENT" && m.source !== "EXTENSION") continue;
     const d = new Date(m.solvedAt);
     d.setHours(0, 0, 0, 0);
     const key = d.toISOString().slice(0, 10);
     const entry = byDate.get(key);
     if (!entry) continue;
-    // Only count marker if it's NOT already covered by leetcode (avoid double-count)
-    if (m.source === "RECENT" || m.source === "EXTENSION") {
-      // These are typically from Leetcode anyway — only count if leetcode is 0
-      if (entry.leetcode === 0) {
-        entry.count += 1;
-        if (m.source === "RECENT") entry.recent += 1;
-        else entry.extension += 1;
-      }
-    } else if (m.source === "PASTED" || m.source === "PASTE") {
-      // Pastes are user-added — always count (even if leetcode shows 0)
+    // Only count if not already covered by official leetcode calendar
+    if (entry.leetcode === 0) {
       entry.count += 1;
-      entry.pasted += 1;
+      if (m.source === "RECENT") entry.recent += 1;
+      else entry.extension += 1;
     }
   }
 

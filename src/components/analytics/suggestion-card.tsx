@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,8 +10,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
-  ChevronDown,
-  ChevronUp,
   ExternalLink,
   BrainCircuit,
   Check,
@@ -27,9 +24,15 @@ import type { Suggestion } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const DIFF_COLOR: Record<string, string> = {
-  EASY: "oklch(0.78 0.18 160)",
-  MEDIUM: "oklch(0.82 0.16 80)",
-  HARD: "oklch(0.65 0.22 25)",
+  EASY: "var(--dev-success)",
+  MEDIUM: "var(--dev-warn)",
+  HARD: "var(--dev-danger)",
+};
+
+const DIFF_LABEL: Record<string, string> = {
+  EASY: "E",
+  MEDIUM: "M",
+  HARD: "H",
 };
 
 export function SuggestionCard({ s }: { s: Suggestion }) {
@@ -66,85 +69,111 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
     }
   };
 
+  // Score → ring color
+  const scoreColor =
+    s.score >= 80
+      ? "var(--primary)"
+      : s.score >= 60
+      ? "var(--chart-2)"
+      : "var(--muted-foreground)";
+
   return (
-    <Card className="bg-card/40 border-border/60 hover:border-primary/40 transition-colors overflow-hidden">
-      <CardContent className="p-4 space-y-3">
-        {/* Header */}
+    <div
+      className="group relative rounded-lg border border-border/60 bg-card/40 hover:border-primary/40 transition-all hover:bg-card/60 hover:shadow-lg hover:shadow-primary/5 cursor-default overflow-hidden"
+      onClick={() => setOpen((o) => !o)}
+    >
+      {/* Score ring (left accent bar) */}
+      <div
+        className="absolute left-0 top-0 bottom-0 w-1"
+        style={{ background: scoreColor }}
+      />
+
+      <div className="p-3.5 pl-4 space-y-2.5">
+        {/* Header: ID + difficulty + score */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="font-mono-num text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5 mb-1">
+              <span className="font-mono-num text-[10px] text-muted-foreground">
                 #{s.frontendId}
               </span>
               <span
-                className="text-[9px] uppercase tracking-wider font-mono-num px-1.5 py-0.5 rounded"
-                style={{ color: diffColor, background: `${diffColor}15` }}
+                className="text-[9px] font-mono-num font-semibold px-1 py-0.5 rounded"
+                style={{ color: diffColor, background: `color-mix(in oklch, ${diffColor} 12%, transparent)` }}
               >
-                {s.difficulty}
+                {DIFF_LABEL[s.difficulty]}
               </span>
+              {/* Primary topic — the most important tag */}
+              {s.topicTags[0] && (
+                <span
+                  className="text-[9px] font-mono-num px-1 py-0.5 rounded border"
+                  style={{
+                    color: "var(--primary)",
+                    borderColor: "color-mix(in oklch, var(--primary) 30%, var(--border))",
+                    background: "color-mix(in oklch, var(--primary) 6%, transparent)",
+                  }}
+                >
+                  {s.topicTags[0].name}
+                </span>
+              )}
             </div>
-            <div className="text-sm font-medium leading-tight line-clamp-2">
+            <div className="text-sm font-medium leading-tight line-clamp-2 group-hover:text-primary transition-colors">
               {s.title}
             </div>
           </div>
-          <div className="text-right shrink-0">
-            <div className="font-mono-num text-2xl font-semibold leading-none">
+          {/* Score badge */}
+          <div className="shrink-0 text-right">
+            <div
+              className="font-mono-num text-xl font-semibold leading-none"
+              style={{ color: scoreColor }}
+            >
               {s.score}
             </div>
-            <div className="text-[9px] text-muted-foreground font-mono-num">
+            <div className="text-[8px] text-muted-foreground font-mono-num mt-0.5">
               /100
             </div>
           </div>
         </div>
 
-        {/* Topic tags */}
-        <div className="flex flex-wrap gap-1">
-          {s.topicTags.slice(0, 4).map((t) => (
-            <Badge
-              key={t.slug}
-              variant="outline"
-              className="text-[9px] font-mono-num h-4 px-1"
-            >
-              {t.name}
-            </Badge>
-          ))}
-        </div>
+        {/* Topic tags — smaller, show names, max 3 */}
+        {s.topicTags.length > 1 && (
+          <div className="flex flex-wrap gap-1">
+            {s.topicTags.slice(1, 4).map((t) => (
+              <span
+                key={t.slug}
+                className="text-[9px] font-mono-num px-1.5 py-0.5 rounded-sm bg-muted/40 text-muted-foreground"
+              >
+                {t.name}
+              </span>
+            ))}
+            {s.topicTags.length > 4 && (
+              <span className="text-[9px] font-mono-num text-muted-foreground/60">
+                +{s.topicTags.length - 4}
+              </span>
+            )}
+          </div>
+        )}
 
-        {/* Rationale */}
-        <div className="text-[10px] text-muted-foreground leading-relaxed font-mono-num bg-muted/20 border border-border/40 rounded px-2 py-1.5">
+        {/* Rationale — single line, ellipsis */}
+        <div className="text-[10px] text-muted-foreground/80 leading-snug font-mono-num line-clamp-1">
           {s.rationale}
         </div>
 
-        {/* Score breakdown toggle */}
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className="flex items-center gap-1 text-[10px] font-mono-num text-muted-foreground hover:text-primary transition-colors w-full"
-        >
-          {open ? (
-            <ChevronUp className="h-3 w-3" />
-          ) : (
-            <ChevronDown className="h-3 w-3" />
-          )}
-          score breakdown
-          <span className="text-muted-foreground/60 ml-auto">
-            {s.scoreBreakdown.topicGap +
-              s.scoreBreakdown.difficultyProgress +
-              s.scoreBreakdown.spacedRepetition +
-              s.scoreBreakdown.prerequisite +
-              s.scoreBreakdown.acceptanceRate +
-              s.scoreBreakdown.freshness}
-            /100
-          </span>
-        </button>
+        {/* Score breakdown — expandable on click */}
+        {open && (
+          <div className="pt-2 border-t border-border/40">
+            <ScoreBreakdown b={s.scoreBreakdown} />
+          </div>
+        )}
 
-        {open && <ScoreBreakdown b={s.scoreBreakdown} />}
-
-        {/* Actions */}
-        <div className="flex gap-1.5 pt-1">
+        {/* Actions — appear on hover */}
+        <div className="flex items-center gap-1 pt-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
           <Button
             size="sm"
-            onClick={onOpenLeetcode}
-            className="flex-1 gap-1.5 font-mono-num text-xs h-8"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenLeetcode();
+            }}
+            className="h-7 gap-1.5 font-mono-num text-xs flex-1"
           >
             <ExternalLink className="h-3 w-3" />
             open
@@ -155,14 +184,17 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setHintOpen(true)}
-                  className="font-mono-num text-xs h-8 w-8 p-0"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setHintOpen(true);
+                  }}
+                  className="font-mono-num text-xs h-7 w-7 p-0"
                 >
                   <BrainCircuit className="h-3.5 w-3.5" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
-                <p className="text-xs">describe problem (LLM stub)</p>
+                <p className="text-xs">describe problem</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -172,12 +204,12 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={onMarkSolved}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMarkSolved();
+                  }}
                   disabled={marking}
-                  className={cn(
-                    "font-mono-num text-xs h-8 w-8 p-0",
-                    "data-[state=open]:border-[var(--dev-success)]"
-                  )}
+                  className="font-mono-num text-xs h-7 w-7 p-0"
                 >
                   {marking ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -187,12 +219,19 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
-                <p className="text-xs">mark as solved (manual)</p>
+                <p className="text-xs">mark solved</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>
-      </CardContent>
+      </div>
+
+      {/* Click hint when not hovered */}
+      {!open && (
+        <div className="px-3.5 pb-1 text-[9px] text-muted-foreground/40 font-mono-num">
+          click for breakdown
+        </div>
+      )}
 
       {hintOpen && (
         <ProblemHintDialog
@@ -202,6 +241,6 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
           onOpenChange={setHintOpen}
         />
       )}
-    </Card>
+    </div>
   );
 }

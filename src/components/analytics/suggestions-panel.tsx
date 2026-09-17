@@ -100,79 +100,68 @@ export function SuggestionsPanel() {
   const d = suggestions.data;
 
   return (
-    <div className="space-y-8">
-      {/* Meta header with explanation toggle */}
-      <div className="rounded-md border border-border/40 bg-card/30 p-3">
-        <div className="flex items-start gap-2">
-          <BrainCircuit className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono-num text-xs font-semibold">
-                weighted multi-factor scoring engine
-              </span>
-              <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1">
-                score = sum of 6 factors
-              </Badge>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setShowExplain((v) => !v)}
-                className="h-5 text-[10px] font-mono-num gap-1 text-muted-foreground hover:text-primary ml-auto"
-              >
-                <Info className="h-3 w-3" />
-                {showExplain ? "hide how it works" : "how it works"}
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono-num text-muted-foreground mt-1.5">
-              <span>
-                candidates scanned:{" "}
-                <span className="text-foreground">{d.meta.candidateCount.toLocaleString()}</span>
-              </span>
-              <span>
-                known solved:{" "}
-                <span className="text-foreground">{d.meta.solvedCount}</span>
-              </span>
-              <span>
-                topics touched:{" "}
-                <span className="text-foreground">{d.meta.topicsTouched}</span>
-              </span>
-              <span>
-                generated in:{" "}
-                <span className="text-foreground">{d.meta.durationMs}ms</span>
-              </span>
-            </div>
-            {showExplain && (
-              <div className="mt-3 pt-3 border-t border-border/40 space-y-1.5">
-                <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono-num mb-1">
-                  the 6 factors (each problem scored 0–100)
-                </div>
-                {FACTOR_EXPLANATIONS.map((f) => (
-                  <div
-                    key={f.name}
-                    className="grid grid-cols-[1fr_auto] gap-2 text-[10px] font-mono-num"
-                  >
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-foreground/90">{f.name}</span>
-                      <span className="text-muted-foreground/80">{f.desc}</span>
-                    </div>
-                    <div className="text-muted-foreground shrink-0">
-                      weight {f.weight} · {f.range}
-                    </div>
-                  </div>
-                ))}
-                <div className="text-[10px] text-muted-foreground/70 pt-1 leading-relaxed">
-                  Each candidate problem gets a score 0–100. The top 3 by score
-                  with a topic solved this week go to <span className="text-foreground">stay-in-lane</span>;
-                  the next 5 by topic-gap go to <span className="text-foreground">fill-the-gap</span>;
-                  the top 2 hard problems with prerequisites met go to <span className="text-foreground">stretch</span>.
-                  Click any card&apos;s &quot;score breakdown&quot; to see the per-factor
-                  numbers and rationale string.
-                </div>
+    <div className="space-y-6">
+      {/* Slim meta header */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap text-[10px] font-mono-num text-muted-foreground">
+          <Badge variant="outline" className="gap-1 h-5">
+            <BrainCircuit className="h-3 w-3 text-primary" />
+            <span className="text-foreground/80">weighted multi-factor</span>
+          </Badge>
+          <span>
+            <span className="text-foreground">{d.meta.candidateCount.toLocaleString()}</span> candidates
+          </span>
+          <span className="text-muted-foreground/40">·</span>
+          <span>
+            <span className="text-foreground">{d.meta.solvedCount}</span> solved
+          </span>
+          <span className="text-muted-foreground/40">·</span>
+          <span>
+            <span className="text-foreground">{d.meta.topicsTouched}</span> topics
+          </span>
+          <span className="text-muted-foreground/40">·</span>
+          <span>
+            <span className="text-foreground">{d.meta.durationMs}ms</span>
+          </span>
+        </div>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => setShowExplain((v) => !v)}
+          className="h-6 text-[10px] font-mono-num gap-1 text-muted-foreground hover:text-primary"
+        >
+          <Info className="h-3 w-3" />
+          {showExplain ? "hide" : "how it works"}
+        </Button>
+      </div>
+
+      {/* Expandable explanation */}
+      {showExplain && (
+        <div className="rounded-md border border-border/40 bg-card/30 p-3 space-y-1.5">
+          <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono-num">
+            the 6 factors (each problem scored 0–100)
+          </div>
+          {FACTOR_EXPLANATIONS.map((f) => (
+            <div
+              key={f.name}
+              className="grid grid-cols-[1fr_auto] gap-2 text-[10px] font-mono-num"
+            >
+              <div className="flex items-baseline gap-2">
+                <span className="text-foreground/90">{f.name}</span>
+                <span className="text-muted-foreground/80">{f.desc}</span>
               </div>
-            )}
+              <div className="text-muted-foreground shrink-0">
+                weight {f.weight} · {f.range}
+              </div>
+            </div>
+          ))}
+          <div className="text-[10px] text-muted-foreground/70 pt-1 leading-relaxed">
+            Top 3 by score with a topic solved this week → <span className="text-foreground">stay-in-lane</span>.
+            Next 5 by topic-gap → <span className="text-foreground">fill-the-gap</span>.
+            Top 2 hard with prereqs met → <span className="text-foreground">stretch</span>.
           </div>
         </div>
-      </div>
+      )}
 
       {/* Stay in lane */}
       <section>

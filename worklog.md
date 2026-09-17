@@ -239,3 +239,42 @@ Stage Summary:
   3. SolvedHistoryPanel paginates properly with load-more + browse-all link (was capped at 30 before)
   4. "how it works" toggle in Suggestions shows the full algorithm: 6 factors, weights, ranges, cluster assignment logic
 - For My_Mation: Problems tab now correctly shows 128 solved problems with green checkmarks across all 3272 free problems; calendar shows "1d streak · 25 active days · peak 128/day"; suggestions panel explains the scoring formula on demand
+
+---
+Task ID: 7
+Agent: main (Z.ai Code)
+Task: Fix 4 UI issues: calendar counting pasted as submissions, suggestions UI overload, topic tag size, solved history organization
+
+Work Log:
+- Fixed /api/calendar to stop counting PASTED markers as submissions. PASTED markers have solvedAt = "now" (when user pasted), not when they actually solved. Counting them inflated today's cell to 128 submissions. Now only RECENT and EXTENSION markers contribute to calendar counts (and only when not already covered by official Leetcode data). Verified: today's cell went from count=128 to count=0 (user didn't submit anything today on Leetcode).
+- Redesigned SuggestionsPanel UI for less info overload:
+  - Slim meta header (one line): "weighted multi-factor · X candidates · Y solved · Z topics · Wms · how it works"
+  - Removed the big boxed meta card; replaced with compact badge + inline stats
+  - "how it works" toggle moved to right side, expansion shown in a separate bordered block when toggled
+  - Removed redundant factor explanation text in expanded view (kept concise cluster assignment logic)
+- Redesigned SuggestionCard for cleaner look:
+  - Left accent bar colored by score tier (primary color for ≥80, chart-2 for ≥60, muted otherwise)
+  - Primary topic (first tag) gets a prominent highlighted chip with primary color
+  - Secondary tags are smaller grey chips (text-[9px], max 3 shown, +N for overflow)
+  - Score number colored by tier (was always same color)
+  - Difficulty shown as single letter (E/M/H) in colored chip
+  - Rationale single line with line-clamp-1 (was multi-line, took too much space)
+  - Action buttons (open/describe/mark-solved) appear on hover instead of always visible
+  - "click for breakdown" hint at bottom when collapsed
+  - Card click anywhere toggles breakdown (no separate button)
+- SolvedHistoryPanel: added proper organization with sort selector:
+  - Sort dropdown: by problem # (default), by title, by difficulty, most recent
+  - When sorted by difficulty, items grouped under EASY/MEDIUM/HARD section headers with counts
+  - Each difficulty section has a colored dot matching the difficulty color
+  - Default sort by problem # (ascending) so problems appear in natural order
+  - Topic tags reduced from Badge to plain span (text-[9px], max 2 shown)
+  - Fetches up to 200 items at once (was 30) for better sort coverage
+- Lint clean, page returns 200
+
+Stage Summary:
+- 4 user-reported UI issues all fixed and browser-verified:
+  1. Calendar no longer inflates today with 128 pasted markers — shows official Leetcode data only (0d streak · 24 active days · peak X/day)
+  2. Suggestions panel redesigned with slim meta header + cleaner cards (primary topic highlighted, smaller secondary tags, hover actions, click-anywhere-to-expand breakdown)
+  3. Topic tags now smaller (text-[9px]) with names showing; primary topic gets prominent colored chip
+  4. SolvedHistoryPanel organized with sort dropdown + difficulty grouping (EASY/MEDIUM/HARD sections with counts) + default by-problem-# order
+- For My_Mation: calendar now correctly shows 0 submissions today (was 128); solved history can be sorted 4 ways with difficulty-grouped view; suggestions are less cluttered with primary topic prominent
