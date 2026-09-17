@@ -63,6 +63,8 @@ export async function GET(req: NextRequest) {
       streak: user.streak,
       totalActiveDays: user.totalActiveDays,
     },
+    // Official Leetcode submission calendar (epoch-sec -> count map)
+    submissionCalendar: JSON.parse(user.submissionCalendarJson || "{}") as Record<string, number>,
     topics: user.topicStats.map((t) => ({
       slug: t.topicSlug,
       name: t.topicName,

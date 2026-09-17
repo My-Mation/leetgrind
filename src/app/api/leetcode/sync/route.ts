@@ -87,6 +87,7 @@ export async function POST(req: NextRequest) {
             lang: r.lang,
           }))
         ),
+        submissionCalendarJson: matched.submissionCalendar ?? "{}",
         profileJson: JSON.stringify(matched),
       },
       update: {
@@ -107,6 +108,7 @@ export async function POST(req: NextRequest) {
             lang: r.lang,
           }))
         ),
+        submissionCalendarJson: matched.submissionCalendar ?? "{}",
         profileJson: JSON.stringify(matched),
       },
     });

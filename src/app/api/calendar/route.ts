@@ -1,8 +1,20 @@
 // GET /api/calendar?username=...&days=365
-// Returns per-day solve counts derived from SolvedMarkers (RECENT + PASTED +
-// EXTENSION sources). Used by the calendar heatmap (GitHub-style).
+// Returns per-day submission counts from Leetcode's OFFICIAL submissionCalendar
+// (the same data that powers the heatmap on the Leetcode profile page).
 //
-// Returns: { days: [{ date: 'YYYY-MM-DD', count: number, recent: number, pasted: number, extension: number }] }
+// The raw data is a JSON-encoded string mapping epoch-second timestamps (as strings)
+// to submission counts, e.g. '{"1767744000": 2, "1785974400": 20}'.
+//
+// Also merges in SolvedMarkers (RECENT/PASTED/EXTENSION) for days that fall in range
+// but aren't in the Leetcode calendar (e.g. when the user has pasted solved IDs that
+// predate their Leetcode activity, or if the official calendar is incomplete).
+//
+// Returns: {
+//   days: [{ date: 'YYYY-MM-DD', count, leetcode, pasted, recent, extension }],
+//   totalInWindow, activeDays, maxInDay, windowDays,
+//   streak, totalActiveDays, // from Leetcode calendar metadata
+//   source: 'official' | 'derived'  // 'derived' = no official calendar, fell back to markers only
+// }
 
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
@@ -21,33 +33,73 @@ export async function GET(req: NextRequest) {
   });
   if (!user) return Response.json({ error: "not synced" }, { status: 404 });
 
-  // Build a map of date -> counts by source
-  const byDate = new Map<string, { count: number; recent: number; pasted: number; extension: number }>();
+  // Parse the official Leetcode submission calendar
+  let officialCal: Record<string, number> = {};
+  try {
+    officialCal = JSON.parse(user.submissionCalendarJson || "{}");
+  } catch {
+    officialCal = {};
+  }
+  const hasOfficial = Object.keys(officialCal).length > 0;
 
-  // Initialize the last `days` days with zeros
+  // Build day buckets for the last `days` days
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const startMs = today.getTime() - (days - 1) * 86400_000;
+  const byDate = new Map<string, {
+    count: number;
+    leetcode: number;
+    pasted: number;
+    recent: number;
+    extension: number;
+  }>();
   for (let i = 0; i < days; i++) {
     const d = new Date(startMs + i * 86400_000);
     const key = d.toISOString().slice(0, 10);
-    byDate.set(key, { count: 0, recent: 0, pasted: 0, extension: 0 });
+    byDate.set(key, { count: 0, leetcode: 0, pasted: 0, recent: 0, extension: 0 });
   }
 
-  // Tally markers that fall in range
+  // Helper: epoch-seconds -> YYYY-MM-DD (UTC, matching Leetcode's encoding)
+  const epochToKey = (epochSec: number): string => {
+    const d = new Date(epochSec * 1000);
+    // Leetcode's calendar uses the UTC midnight of the submission day.
+    // Normalize to UTC midnight.
+    d.setUTCHours(0, 0, 0, 0);
+    return d.toISOString().slice(0, 10);
+  };
+
+  // Apply official calendar entries
+  for (const [ts, cnt] of Object.entries(officialCal)) {
+    const key = epochToKey(parseInt(ts, 10));
+    const entry = byDate.get(key);
+    if (!entry) continue; // out of window
+    entry.leetcode += cnt;
+    entry.count += cnt;
+  }
+
+  // Also apply SolvedMarkers (for sources other than the official calendar)
   for (const m of user.solvedMarkers) {
     const d = new Date(m.solvedAt);
     d.setHours(0, 0, 0, 0);
     const key = d.toISOString().slice(0, 10);
     const entry = byDate.get(key);
-    if (!entry) continue; // out of range
-    entry.count += 1;
-    if (m.source === "RECENT") entry.recent += 1;
-    else if (m.source === "PASTED") entry.pasted += 1;
-    else if (m.source === "EXTENSION") entry.extension += 1;
+    if (!entry) continue;
+    // Only count marker if it's NOT already covered by leetcode (avoid double-count)
+    if (m.source === "RECENT" || m.source === "EXTENSION") {
+      // These are typically from Leetcode anyway — only count if leetcode is 0
+      if (entry.leetcode === 0) {
+        entry.count += 1;
+        if (m.source === "RECENT") entry.recent += 1;
+        else entry.extension += 1;
+      }
+    } else if (m.source === "PASTED" || m.source === "PASTE") {
+      // Pastes are user-added — always count (even if leetcode shows 0)
+      entry.count += 1;
+      entry.pasted += 1;
+    }
   }
 
-  // Convert to array, sorted by date
+  // Convert to sorted array
   const out = Array.from(byDate.entries())
     .map(([date, v]) => ({ date, ...v }))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -56,6 +108,22 @@ export async function GET(req: NextRequest) {
   const activeDays = out.filter((d) => d.count > 0).length;
   const maxInDay = out.reduce((m, d) => Math.max(m, d.count), 0);
 
+  // Compute current streak (consecutive days up to today with submissions > 0)
+  let streak = 0;
+  for (let i = out.length - 1; i >= 0; i--) {
+    if (out[i].count > 0) streak += 1;
+    else if (i === out.length - 1) {
+      // today is 0 — streak is broken only if today is the latest day; allow up to yesterday
+      continue;
+    } else break;
+  }
+
+  // Count total active days from the official calendar (across all years, not just window)
+  let totalActiveDaysAllTime = 0;
+  for (const cnt of Object.values(officialCal)) {
+    if (cnt > 0) totalActiveDaysAllTime += 1;
+  }
+
   return Response.json({
     username,
     days: out,
@@ -63,5 +131,9 @@ export async function GET(req: NextRequest) {
     activeDays,
     maxInDay,
     windowDays: days,
+    streak,
+    totalActiveDays: totalActiveDaysAllTime,
+    source: hasOfficial ? "official" : "derived",
+    hasOfficialCalendar: hasOfficial,
   });
 }

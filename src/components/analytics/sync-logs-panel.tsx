@@ -2,11 +2,16 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useSyncLogs } from "@/lib/api";
+import {
+  useSyncLogs,
+  useClearSyncLogs,
+} from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
-import { History, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { History, CheckCircle2, AlertTriangle, Loader2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const KIND_LABEL: Record<string, string> = {
@@ -29,6 +34,25 @@ function fmtAgo(iso: string): string {
 export function SyncLogsPanel() {
   const username = useAppStore((s) => s.username);
   const logs = useSyncLogs(username || undefined, 100);
+  const clearMut = useClearSyncLogs();
+  const { toast } = useToast();
+
+  const onClear = async () => {
+    if (!username) return;
+    try {
+      const r = await clearMut.mutateAsync(username);
+      toast({
+        title: "Sync logs cleared",
+        description: `${r.deleted} entries removed`,
+      });
+    } catch (e: any) {
+      toast({
+        title: "Clear failed",
+        description: e?.message,
+        variant: "destructive",
+      });
+    }
+  };
 
   return (
     <Card className="bg-card/40 border-border/60">
@@ -51,6 +75,22 @@ export function SyncLogsPanel() {
               <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1">
                 avg {logs.data.stats.avgDurationMs}ms
               </Badge>
+              {logs.data.logs.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={onClear}
+                  disabled={clearMut.isPending}
+                  className="h-5 ml-auto text-[10px] font-mono-num text-muted-foreground hover:text-[var(--dev-danger)] gap-1"
+                >
+                  {clearMut.isPending ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-3 w-3" />
+                  )}
+                  clear
+                </Button>
+              )}
             </>
           )}
         </CardTitle>

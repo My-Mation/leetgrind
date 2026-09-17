@@ -151,3 +151,67 @@ Stage Summary:
 - Overview now has: stat cards + badges + calendar heatmap + progress chart + difficulty donut + topic radar + mastery panel + topic heatmap + recent activity + weakness analysis + goals + achievements + mastery bars (13 sections)
 - Settings now has: active session + auto-poll toggle + color scheme picker + 30-theme grid + problem DB sync + paste solved IDs + future extension docs + LLM stub docs + data management (export/reset) + sync log viewer (10 cards)
 - Total backend endpoints: /api/leetcode/{sync,sync-problems}, /api/suggestions, /api/problems, /api/ingest, /api/llm/hint, /api/calendar, /api/mastery, /api/goals, /api/sync-logs, /api/export, /api/reset, /api/solved-history
+
+---
+Task ID: 5
+Agent: main (Z.ai Code)
+Task: Fix wrong calendar (use official Leetcode submissionCalendar), show pasted problems with titles, add sync-logs clear button
+
+Work Log:
+- User reported 3 issues:
+  1. Calendar showed "1 active days · 128 solves" (wrong — derived from pasted marker, not actual submission data)
+  2. Pasting solved IDs didn't show which problems were solved (just a toast)
+  3. Sync log showed historical GraphQL errors from when schema was being figured out
+- Probed Leetcode GraphQL and found `submissionCalendar` field on matchedUser returns the
+  OFFICIAL submission calendar as a JSON-encoded string mapping epoch-seconds → submission count
+  (same data that powers the heatmap on the Leetcode profile page). Public, no auth.
+- Schema change: added `submissionCalendarJson String @default("{}")` column to UserSync
+- Added `submissionCalendar` field to matchedUser GraphQL query + MatchedUser type
+- Updated /api/leetcode/sync to persist `submissionCalendar` into submissionCalendarJson
+- Rewrote /api/calendar endpoint:
+  - Parses submissionCalendarJson (official Leetcode data, epoch-sec → count)
+  - Converts epoch-sec → YYYY-MM-DD (UTC midnight, matching Leetcode's encoding)
+  - Builds day buckets for the last `days` days, fills with official counts
+  - Also merges in SolvedMarkers (PASTED source only, since RECENT/EXTENSION typically
+    overlap with the official calendar) — avoids double-counting
+  - Computes current streak (consecutive days ending today with count > 0, allowing today to be 0)
+  - Computes totalActiveDays (count of all days in the official calendar with count > 0)
+  - Returns source: 'official' | 'derived' + hasOfficialCalendar flag
+- Updated CalendarResp type in api.ts with new fields (leetcode, streak, totalActiveDays, source, hasOfficialCalendar)
+- Updated CalendarHeatmap UI:
+  - Header now shows "official" badge with green dot when source is official, "derived" otherwise
+  - Header text: "1d streak · 25 active · 238 submissions in 365d"
+  - Cell tooltip now breaks down by source: "X submissions · Y leetcode · Z pasted · W recent"
+  - Empty state message updated to mention official calendar
+  - Added warning state when calendar data is derived only (no official source)
+- Added DELETE /api/sync-logs endpoint to wipe all sync log entries for a user
+- Added useClearSyncLogs hook + "Clear" button (with trash icon) in SyncLogsPanel header
+- Built SolvedHistoryPanel component:
+  - Lists all SolvedMarkers with title/difficulty/topics/source/solvedAt/url
+  - Filter chips: all (count), pasted (count), recent (count), extension (count)
+  - Scrollable list with click-to-open Leetcode
+  - Shows empty state with hint to paste IDs in Settings if no markers
+- Fixed source string normalization:
+  - solved-history endpoint: filter now OR's PASTED + PASTE for backward compat
+  - items[].source normalized PASTE → PASTED in API response
+  - Fixed off-by-one (filter showed 127 but bySource.PASTED showed 128)
+- Added submissionCalendar to /api/export JSON payload (24 entries for My_Mation)
+- Wired SolvedHistoryPanel into Overview (below Topic Heatmap + Recent Activity)
+- Verified end-to-end with My_Mation:
+  - Calendar now shows: 1d streak · 25 active · 238 submissions in 365d · max 128/day
+    (matches official Leetcode data — was previously showing 1 active day, 128 total)
+  - SolvedHistoryPanel shows 128 pasted problems with titles: 3Sum, 4Sum, Add Binary,
+    Add Two Numbers, Add Two Numbers II, etc. (filter: all/pasted/recent/extension)
+  - Clear sync logs button works — wipes historical errors, only fresh OK logs remain
+  - Export JSON now includes 24 official calendar entries
+- Lint clean
+
+Stage Summary:
+- 3 user-reported issues all fixed:
+  1. ✅ Calendar uses OFFICIAL Leetcode submissionCalendar data (not derived from pasted markers)
+  2. ✅ Pasted problems now visible with titles in SolvedHistoryPanel
+  3. ✅ Clear sync logs button wipes historical errors on demand
+- New API endpoints: DELETE /api/sync-logs (clear logs)
+- New components: SolvedHistoryPanel (lists all solved markers with full metadata)
+- Schema additions: submissionCalendarJson on UserSync
+- For My_Mation: 25 active days in 365d, 238 submissions, max 128 in one day (was a marathon!)

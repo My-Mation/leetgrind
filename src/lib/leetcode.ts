@@ -111,6 +111,10 @@ export interface MatchedUser {
   submitStatsGlobal?: {
     acSubmissionNum: AcSubmissionNum[];
   };
+  // Official Leetcode submission calendar: a JSON-encoded string mapping
+  // epoch-second timestamps (as strings) to submission counts.
+  // e.g. '{"1767744000": 2, "1785974400": 20}'
+  submissionCalendar?: string;
   tagProblemCounts?: {
     advanced?: TagBadge[];
     intermediate?: TagBadge[];
@@ -139,6 +143,7 @@ const Q_MATCHED_USER = `
           submissions
         }
       }
+      submissionCalendar
       tagProblemCounts {
         advanced { tagName tagSlug problemsSolved }
         intermediate { tagName tagSlug problemsSolved }

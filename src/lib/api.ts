@@ -269,8 +269,9 @@ export function useHint(slug: string | undefined) {
 export interface CalendarDay {
   date: string;
   count: number;
-  recent: number;
+  leetcode: number;
   pasted: number;
+  recent: number;
   extension: number;
 }
 export interface CalendarResp {
@@ -280,6 +281,10 @@ export interface CalendarResp {
   activeDays: number;
   maxInDay: number;
   windowDays: number;
+  streak: number;
+  totalActiveDays: number;
+  source: "official" | "derived";
+  hasOfficialCalendar: boolean;
 }
 
 export function useCalendar(username: string | undefined, days = 365) {
@@ -458,6 +463,23 @@ export function useSyncLogs(username: string | undefined, limit = 100) {
       return (await r.json()) as SyncLogsResp;
     },
     enabled: !!username,
+  });
+}
+
+export function useClearSyncLogs() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (username: string) => {
+      const r = await fetch(
+        `/api/sync-logs?username=${encodeURIComponent(username)}`,
+        { method: "DELETE" }
+      );
+      if (!r.ok) throw new Error("clear failed");
+      return r.json();
+    },
+    onSuccess: (_, username) => {
+      qc.invalidateQueries({ queryKey: ["sync-logs", username] });
+    },
   });
 }
 

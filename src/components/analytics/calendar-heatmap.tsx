@@ -1,6 +1,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Calendar } from "lucide-react";
 import { useCalendar } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
@@ -126,8 +127,18 @@ export function CalendarHeatmap() {
         <CardTitle className="flex items-center gap-2 text-sm font-mono-num flex-wrap">
           <Calendar className="h-4 w-4 text-primary" />
           solve calendar
+          <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1 gap-1">
+            {d.source === "official" ? (
+              <>
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--dev-success)]" />
+                official
+              </>
+            ) : (
+              <>derived</>
+            )}
+          </Badge>
           <span className="text-muted-foreground text-xs font-normal ml-1">
-            {d.activeDays} active days · {d.totalInWindow} solves in {d.windowDays}d
+            {d.streak}d streak · {d.activeDays} active · {d.totalInWindow} submissions in {d.windowDays}d
           </span>
         </CardTitle>
       </CardHeader>
@@ -183,9 +194,12 @@ export function CalendarHeatmap() {
                           height: cellSize,
                           background: heatColor(day.count, d.maxInDay),
                         }}
-                        title={`${day.date} (${DOW[dow]}) — ${day.count} solves${
+                        title={`${day.date} (${DOW[dow]}) — ${day.count} submissions${
+                          day.leetcode ? ` · ${day.leetcode} leetcode` : ""
+                        }${day.pasted ? ` · ${day.pasted} pasted` : ""}${
                           day.recent ? ` · ${day.recent} recent` : ""
-                        }${day.pasted ? ` · ${day.pasted} pasted` : ""}`}
+                        }${day.extension ? ` · ${day.extension} ext` : ""
+                        }`}
                       />
                     );
                   })
@@ -215,9 +229,14 @@ export function CalendarHeatmap() {
             </div>
             {d.totalInWindow === 0 && (
               <div className="mt-3 text-[10px] text-muted-foreground/80 leading-relaxed">
-                no solve activity in the last {d.windowDays} days. This calendar
-                fills when you solve problems and either your Leetcode privacy
-                shows recent submissions OR you paste solved IDs in Settings.
+                no submission activity in the last {d.windowDays} days. Re-sync
+                your profile to refresh the official Leetcode calendar.
+              </div>
+            )}
+            {!d.hasOfficialCalendar && d.totalInWindow > 0 && (
+              <div className="mt-3 text-[10px] text-[var(--dev-warn)]/80 leading-relaxed">
+                showing derived data only — official Leetcode submission calendar
+                not available. Re-sync your profile to fetch it.
               </div>
             )}
           </div>

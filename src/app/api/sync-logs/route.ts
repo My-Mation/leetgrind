@@ -49,3 +49,13 @@ export async function GET(req: NextRequest) {
     stats,
   });
 }
+
+// DELETE /api/sync-logs?username=...
+// Wipes all sync log entries for a user. Useful for clearing historical
+// errors from when the schema was being figured out.
+export async function DELETE(req: NextRequest) {
+  const username = req.nextUrl.searchParams.get("username") ?? "";
+  if (!username) return Response.json({ error: "username required" }, { status: 400 });
+  const result = await db.syncLog.deleteMany({ where: { username } });
+  return Response.json({ ok: true, deleted: result.count });
+}

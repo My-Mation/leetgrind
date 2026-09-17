@@ -21,8 +21,12 @@ export async function GET(req: NextRequest) {
 
   const where: any = { userSyncId: user.id };
   if (source && ["RECENT", "PASTED", "PASTE", "EXTENSION"].includes(source)) {
-    // Normalize PASTE → PASTED
-    where.source = source === "PASTE" ? "PASTED" : source;
+    // Normalize PASTE → PASTED, and OR with both for backward-compat
+    if (source === "PASTED" || source === "PASTE") {
+      where.OR = [{ source: "PASTED" }, { source: "PASTE" }];
+    } else {
+      where.source = source;
+    }
   }
 
   const [total, markers] = await Promise.all([
@@ -59,7 +63,8 @@ export async function GET(req: NextRequest) {
       difficulty: p?.difficulty ?? null,
       topicTags,
       acRate: p?.acRate ?? null,
-      source: m.source,
+      // Normalize PASTE → PASTED for consistent display
+      source: m.source === "PASTE" ? "PASTED" : (m.source as "RECENT" | "PASTED" | "EXTENSION"),
       solvedAt: m.solvedAt.toISOString(),
       url: `https://leetcode.com/problems/${m.problemSlug}/`,
     };
