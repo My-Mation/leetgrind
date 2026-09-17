@@ -4,12 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useMastery } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
-import { AlertTriangle, EyeOff, TrendingDown } from "lucide-react";
+import { AlertTriangle, EyeOff, TrendingDown, ArrowRight } from "lucide-react";
 import { useMemo } from "react";
 
 // Weakness analysis — identifies topics the user hasn't touched (blind spots)
 // and topics with very low solve counts (under-developed). Computed from the
 // mastery endpoint which returns all cached topics with their solve counts.
+// Clicking a topic opens the Problems tab filtered by that topic (in-app,
+// not Leetcode).
 
 const BLIND_THRESHOLD = 0; // 0 solves = blind spot
 const WEAK_THRESHOLD = 5; // <5 solves = under-developed
@@ -18,6 +20,8 @@ const MIN_TOPIC_SIZE = 10; // ignore topics with very few problems (likely tag-o
 export function WeaknessAnalysisPanel() {
   const username = useAppStore((s) => s.username);
   const dailyTarget = useAppStore((s) => s.dailyTarget);
+  const setPresetTopic = useAppStore((s) => s.setPresetTopic);
+  const setTab = useAppStore((s) => s.setTab);
   const m = useMastery(username || undefined, dailyTarget);
 
   const { blindSpots, underdeveloped } = useMemo(() => {
@@ -35,12 +39,17 @@ export function WeaknessAnalysisPanel() {
     };
   }, [m.data]);
 
+  const openTopic = (slug: string) => {
+    setPresetTopic(slug);
+    setTab("problems");
+  };
+
   if (!username) {
     return (
       <Card className="bg-card/40 border-border/60">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <AlertTriangle className="h-4 w-4 text-[var(--muted-foreground)]" />
+            <AlertTriangle className="h-4 w-4 text-primary" />
             weakness analysis
           </CardTitle>
         </CardHeader>
@@ -58,7 +67,7 @@ export function WeaknessAnalysisPanel() {
       <Card className="bg-card/40 border-border/60">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <AlertTriangle className="h-4 w-4 text-[var(--muted-foreground)]" />
+            <AlertTriangle className="h-4 w-4 text-primary" />
             weakness analysis
           </CardTitle>
         </CardHeader>
@@ -74,12 +83,12 @@ export function WeaknessAnalysisPanel() {
       <Card className="bg-card/40 border-border/60">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <AlertTriangle className="h-4 w-4 text-[var(--muted-foreground)]" />
+            <AlertTriangle className="h-4 w-4 text-primary" />
             weakness analysis
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-xs text-[var(--muted-foreground)] font-mono-num">
+          <div className="text-xs text-muted-foreground font-mono-num">
             failed to load
           </div>
         </CardContent>
@@ -91,10 +100,10 @@ export function WeaknessAnalysisPanel() {
     <Card className="bg-card/40 border-border/60">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-sm font-mono-num flex-wrap">
-          <AlertTriangle className="h-4 w-4 text-[var(--muted-foreground)]" />
+          <AlertTriangle className="h-4 w-4 text-primary" />
           weakness analysis
           <span className="text-muted-foreground text-xs font-normal ml-1">
-            gaps in your coverage
+            click any topic to browse problems in-app
           </span>
         </CardTitle>
       </CardHeader>
@@ -102,7 +111,7 @@ export function WeaknessAnalysisPanel() {
         {/* Blind spots */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground font-mono-num">
-            <EyeOff className="h-3 w-3 text-[var(--muted-foreground)]" />
+            <EyeOff className="h-3 w-3" />
             blind spots · 0 solves
             <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1">
               {blindSpots.length}
@@ -117,18 +126,13 @@ export function WeaknessAnalysisPanel() {
               {blindSpots.map((t) => (
                 <button
                   key={t.slug}
-                  onClick={() =>
-                    window.open(
-                      `https://leetcode.com/tag/${t.slug}/`,
-                      "_blank",
-                      "noopener,noreferrer"
-                    )
-                  }
-                  className="text-[10px] font-mono-num px-2 py-1 rounded border border-[var(--muted-foreground)]/30 bg-[var(--muted-foreground)]/8 text-[var(--muted-foreground)] hover:bg-[var(--muted-foreground)]/15 transition-colors"
-                  title={`${t.total} problems in this topic — click to open on Leetcode`}
+                  onClick={() => openTopic(t.slug)}
+                  className="group text-[10px] font-mono-num px-2 py-1 rounded border border-border/40 bg-muted/10 text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors flex items-center gap-1"
+                  title={`${t.total} problems in this topic — click to browse in-app`}
                 >
-                  {t.name}{" "}
+                  {t.name}
                   <span className="opacity-60">({t.total})</span>
+                  <ArrowRight className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </button>
               ))}
             </div>
@@ -138,7 +142,7 @@ export function WeaknessAnalysisPanel() {
         {/* Under-developed */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted-foreground font-mono-num">
-            <TrendingDown className="h-3 w-3 text-[var(--muted-foreground)]" />
+            <TrendingDown className="h-3 w-3" />
             under-developed · &lt;{WEAK_THRESHOLD} solves
             <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1">
               {underdeveloped.length}
@@ -153,26 +157,21 @@ export function WeaknessAnalysisPanel() {
               {underdeveloped.map((t) => (
                 <button
                   key={t.slug}
-                  onClick={() =>
-                    window.open(
-                      `https://leetcode.com/tag/${t.slug}/`,
-                      "_blank",
-                      "noopener,noreferrer"
-                    )
-                  }
-                  className="w-full flex items-center justify-between gap-2 rounded border border-[var(--muted-foreground)]/30 bg-[var(--muted-foreground)]/5 px-2 py-1.5 hover:bg-[var(--muted-foreground)]/10 transition-colors text-left"
+                  onClick={() => openTopic(t.slug)}
+                  className="w-full flex items-center justify-between gap-2 rounded border border-border/40 bg-muted/10 px-2 py-1.5 hover:border-primary/40 hover:bg-muted/20 transition-colors text-left group"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-xs text-foreground/90 truncate">
                       {t.name}
                     </span>
+                    <ArrowRight className="h-2.5 w-2.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                   </div>
                   <div className="flex items-center gap-2 shrink-0 font-mono-num text-[10px] text-muted-foreground">
                     <span>
                       <span className="text-foreground/80">{t.solved}</span>
                       <span className="text-muted-foreground/60">/{t.total}</span>
                     </span>
-                    <span className="text-[var(--muted-foreground)]">
+                    <span className="text-primary">
                       {(t.masteryPct).toFixed(0)}%
                     </span>
                   </div>
@@ -184,7 +183,8 @@ export function WeaknessAnalysisPanel() {
 
         <div className="text-[10px] text-muted-foreground/70 leading-relaxed pt-1 border-t border-border/40">
           Topics with &lt; {MIN_TOPIC_SIZE} total problems are ignored (too
-          small to be meaningful). Click any topic to open it on Leetcode.
+          small to be meaningful). Click any topic to open the problems list
+          filtered by that topic — within the app, not on Leetcode.
         </div>
       </CardContent>
     </Card>

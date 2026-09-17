@@ -21,6 +21,11 @@ interface AppState {
   // Daily target for mastery estimates (problems/day)
   dailyTarget: number;
   setDailyTarget: (n: number) => void;
+  // Preset topic filter — when set, Problems tab auto-applies this topic filter
+  // then clears it. Used by WeaknessAnalysisPanel to deep-link into the
+  // problems list scoped to a specific topic.
+  presetTopic: string | null;
+  setPresetTopic: (t: string | null) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -37,6 +42,8 @@ export const useAppStore = create<AppState>()(
       setThemeId: (t) => set({ themeId: t }),
       dailyTarget: 2,
       setDailyTarget: (n) => set({ dailyTarget: Math.max(1, Math.min(20, n)) }),
+      presetTopic: null,
+      setPresetTopic: (t) => set({ presetTopic: t }),
     }),
     {
       name: "leetgrid-store",

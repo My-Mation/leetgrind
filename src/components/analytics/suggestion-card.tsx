@@ -21,19 +21,6 @@ import { useIngest } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { useAppStore } from "@/store/useAppStore";
 import type { Suggestion } from "@/lib/api";
-import { cn } from "@/lib/utils";
-
-const DIFF_COLOR: Record<string, string> = {
-  EASY: "var(--muted-foreground)",
-  MEDIUM: "var(--muted-foreground)",
-  HARD: "var(--muted-foreground)",
-};
-
-const DIFF_LABEL: Record<string, string> = {
-  EASY: "E",
-  MEDIUM: "M",
-  HARD: "H",
-};
 
 export function SuggestionCard({ s }: { s: Suggestion }) {
   const [open, setOpen] = useState(false);
@@ -42,8 +29,6 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
   const ingest = useIngest();
   const { toast } = useToast();
   const [marking, setMarking] = useState(false);
-
-  const diffColor = DIFF_COLOR[s.difficulty];
 
   const onOpenLeetcode = () => {
     window.open(s.url, "_blank", "noopener,noreferrer");
@@ -78,24 +63,18 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
       className="group relative rounded-lg border border-border/40 bg-card/40 transition-colors cursor-default overflow-hidden"
       onClick={() => setOpen((o) => !o)}
     >
-      <div className="p-3.5 space-y-2.5">
-        {/* Header: ID + difficulty + score */}
+      <div className="p-5 space-y-4">
+        {/* Header: ID + primary topic + score */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 mb-1">
+            <div className="flex items-center gap-2 mb-2">
               <span className="font-mono-num text-[10px] text-muted-foreground">
                 #{s.frontendId}
-              </span>
-              <span
-                className="text-[9px] font-mono-num font-semibold px-1 py-0.5 rounded"
-                style={{ color: diffColor, background: `color-mix(in oklch, ${diffColor} 12%, transparent)` }}
-              >
-                {DIFF_LABEL[s.difficulty]}
               </span>
               {/* Primary topic — the most important tag */}
               {s.topicTags[0] && (
                 <span
-                  className="text-[9px] font-mono-num px-1 py-0.5 rounded"
+                  className="text-[9px] font-mono-num px-1.5 py-0.5 rounded"
                   style={{
                     color: "var(--primary)",
                     background: "color-mix(in oklch, var(--primary) 8%, transparent)",
@@ -112,12 +91,12 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
           {/* Score badge */}
           <div className="shrink-0 text-right">
             <div
-              className="font-mono-num text-xl font-semibold leading-none"
+              className="font-mono-num text-2xl font-semibold leading-none"
               style={{ color: scoreColor }}
             >
               {s.score}
             </div>
-            <div className="text-[8px] text-muted-foreground font-mono-num mt-0.5">
+            <div className="text-[8px] text-muted-foreground font-mono-num mt-1">
               /100
             </div>
           </div>
@@ -125,7 +104,7 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
 
         {/* Topic tags — smaller, show names, max 3 */}
         {s.topicTags.length > 1 && (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {s.topicTags.slice(1, 4).map((t) => (
               <span
                 key={t.slug}
@@ -149,20 +128,20 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
 
         {/* Score breakdown — expandable on click */}
         {open && (
-          <div className="pt-2 border-t border-border/40">
+          <div className="pt-3 border-t border-border/40">
             <ScoreBreakdown b={s.scoreBreakdown} />
           </div>
         )}
 
         {/* Actions — appear on hover */}
-        <div className="flex items-center gap-1 pt-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-1.5 pt-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <Button
             size="sm"
             onClick={(e) => {
               e.stopPropagation();
               onOpenLeetcode();
             }}
-            className="h-7 gap-1.5 font-mono-num text-xs flex-1"
+            className="h-8 gap-1.5 font-mono-num text-xs flex-1"
           >
             <ExternalLink className="h-3 w-3" />
             open
@@ -177,7 +156,7 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
                     e.stopPropagation();
                     setHintOpen(true);
                   }}
-                  className="font-mono-num text-xs h-7 w-7 p-0"
+                  className="font-mono-num text-xs h-8 w-8 p-0"
                 >
                   <BrainCircuit className="h-3.5 w-3.5" />
                 </Button>
@@ -198,7 +177,7 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
                     onMarkSolved();
                   }}
                   disabled={marking}
-                  className="font-mono-num text-xs h-7 w-7 p-0"
+                  className="font-mono-num text-xs h-8 w-8 p-0"
                 >
                   {marking ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -217,7 +196,7 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
 
       {/* Click hint when not hovered */}
       {!open && (
-        <div className="px-3.5 pb-1 text-[9px] text-muted-foreground/40 font-mono-num">
+        <div className="px-5 pb-2 text-[9px] text-muted-foreground/40 font-mono-num">
           click for breakdown
         </div>
       )}

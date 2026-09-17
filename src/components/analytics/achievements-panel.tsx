@@ -15,7 +15,7 @@ import { useAppStore } from "@/store/useAppStore";
 import {
   Trophy, Flame, Brain, Star, Target, Award, Layers, Zap, Crown,
   Shield, Medal, Rocket, Calendar, TrendingUp,
-  Lock, CheckCircle2, Diamond, Search,
+  Lock, CheckCircle2, Diamond, Search, Network,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -178,6 +178,39 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "perfectly-balanced", name: "Perfectly Balanced", description: "Solve 50+ of each difficulty", icon: Shield, tier: "platinum", category: "Balance",
     check: (c) => c.easy >= 50 && c.medium >= 50 && c.hard >= 50,
     progress: (c) => ({ current: Math.min(c.easy, c.medium, c.hard), target: 50, label: "min across difficulties" }) },
+
+  // ---------- TOPIC SPECIALISTS ----------
+  { id: "array-specialist", name: "Array Specialist", description: "Solve 50+ Array problems", icon: Layers, tier: "gold", category: "Topic Specialists",
+    check: (c) => (c.topicBadges.find((t) => t.slug === "array")?.problemsSolved ?? 0) >= 50,
+    progress: (c) => ({ current: c.topicBadges.find((t) => t.slug === "array")?.problemsSolved ?? 0, target: 50, label: "array solves" }) },
+  { id: "string-specialist", name: "String Specialist", description: "Solve 50+ String problems", icon: Layers, tier: "gold", category: "Topic Specialists",
+    check: (c) => (c.topicBadges.find((t) => t.slug === "string")?.problemsSolved ?? 0) >= 50,
+    progress: (c) => ({ current: c.topicBadges.find((t) => t.slug === "string")?.problemsSolved ?? 0, target: 50, label: "string solves" }) },
+  { id: "math-specialist", name: "Math Specialist", description: "Solve 50+ Math problems", icon: Layers, tier: "gold", category: "Topic Specialists",
+    check: (c) => (c.topicBadges.find((t) => t.slug === "math")?.problemsSolved ?? 0) >= 50,
+    progress: (c) => ({ current: c.topicBadges.find((t) => t.slug === "math")?.problemsSolved ?? 0, target: 50, label: "math solves" }) },
+  { id: "hash-specialist", name: "Hash Table Specialist", description: "Solve 50+ Hash Table problems", icon: Layers, tier: "gold", category: "Topic Specialists",
+    check: (c) => (c.topicBadges.find((t) => t.slug === "hash-table")?.problemsSolved ?? 0) >= 50,
+    progress: (c) => ({ current: c.topicBadges.find((t) => t.slug === "hash-table")?.problemsSolved ?? 0, target: 50, label: "hash table solves" }) },
+  { id: "dp-specialist", name: "DP Specialist", description: "Solve 50+ Dynamic Programming problems", icon: Brain, tier: "gold", category: "Topic Specialists",
+    check: (c) => (c.topicBadges.find((t) => t.slug === "dynamic-programming")?.problemsSolved ?? 0) >= 50,
+    progress: (c) => ({ current: c.topicBadges.find((t) => t.slug === "dynamic-programming")?.problemsSolved ?? 0, target: 50, label: "DP solves" }) },
+  { id: "tree-specialist", name: "Tree Specialist", description: "Solve 50+ Tree problems", icon: Brain, tier: "gold", category: "Topic Specialists",
+    check: (c) => (c.topicBadges.find((t) => t.slug === "tree")?.problemsSolved ?? 0) >= 50,
+    progress: (c) => ({ current: c.topicBadges.find((t) => t.slug === "tree")?.problemsSolved ?? 0, target: 50, label: "tree solves" }) },
+  { id: "graph-specialist", name: "Graph Specialist", description: "Solve 30+ Graph problems", icon: Network, tier: "gold", category: "Topic Specialists",
+    check: (c) => (c.topicBadges.find((t) => t.slug === "graph")?.problemsSolved ?? 0) >= 30,
+    progress: (c) => ({ current: c.topicBadges.find((t) => t.slug === "graph")?.problemsSolved ?? 0, target: 30, label: "graph solves" }) },
+
+  // ---------- DEDICATION ----------
+  { id: "first-blood", name: "First Blood", description: "Solve your first problem of any difficulty", icon: Zap, tier: "bronze", category: "Dedication",
+    check: (c) => c.total >= 1, progress: (c) => ({ current: c.total, target: 1, label: "problems solved" }) },
+  { id: "consistent", name: "Consistent", description: "Maintain a 7-day active streak", icon: Calendar, tier: "silver", category: "Dedication",
+    check: (c) => c.totalActiveDays >= 7, progress: (c) => ({ current: c.totalActiveDays, target: 7, label: "active days" }) },
+  { id: "dedicated", name: "Dedicated", description: "Be active on 50 different days", icon: Calendar, tier: "gold", category: "Dedication",
+    check: (c) => c.totalActiveDays >= 50, progress: (c) => ({ current: c.totalActiveDays, target: 50, label: "active days" }) },
+  { id: "devoted", name: "Devoted", description: "Be active on 200 different days", icon: Calendar, tier: "platinum", category: "Dedication",
+    check: (c) => c.totalActiveDays >= 200, progress: (c) => ({ current: c.totalActiveDays, target: 200, label: "active days" }) },
 ];
 
 const CATEGORY_ORDER = [
@@ -187,12 +220,21 @@ const CATEGORY_ORDER = [
   "Hard Masters",
   "Topic Coverage",
   "Topic Mastery",
+  "Topic Specialists",
   "Streaks",
   "Activity",
+  "Dedication",
   "Reputation",
   "Ranking",
   "Balance",
 ];
+
+const TIER_TO_LEVEL: Record<string, number> = {
+  bronze: 1,
+  silver: 2,
+  gold: 3,
+  platinum: 4,
+};
 
 const TIER_ORDER = { bronze: 0, silver: 1, gold: 2, platinum: 3 };
 
@@ -440,7 +482,7 @@ function AchievementTile({ a, ctx }: { a: Achievement; ctx: AchievementCtx }) {
       <HoverCardTrigger asChild>
         <button
           className={cn(
-            "aspect-square rounded-md border flex items-center justify-center transition-all cursor-pointer",
+            "aspect-square rounded-md border flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer",
             unlocked
               ? "border-border/60 bg-muted/20 hover:bg-muted/40"
               : "border-border/30 bg-muted/5 opacity-50 hover:opacity-80"
@@ -452,6 +494,15 @@ function AchievementTile({ a, ctx }: { a: Achievement; ctx: AchievementCtx }) {
           ) : (
             <Lock className="h-4 w-4 text-muted-foreground" />
           )}
+          {/* Level indicator */}
+          <span
+            className={cn(
+              "text-[8px] font-mono-num font-semibold leading-none",
+              unlocked ? "text-primary" : "text-muted-foreground/60"
+            )}
+          >
+            L{TIER_TO_LEVEL[a.tier]}
+          </span>
         </button>
       </HoverCardTrigger>
       <HoverCardContent

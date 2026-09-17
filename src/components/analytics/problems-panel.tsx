@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { useProblems, useIngest } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -35,14 +35,25 @@ const DIFF_COLOR: Record<string, string> = {
 
 export function ProblemsPanel() {
   const username = useAppStore((s) => s.username);
+  const presetTopic = useAppStore((s) => s.presetTopic);
+  const setPresetTopic = useAppStore((s) => s.setPresetTopic);
   const [q, setQ] = useState("");
-  const [topic, setTopic] = useState<string>("__all__");
+  const [topic, setTopic] = useState<string>(presetTopic ?? "__all__");
   const [difficulty, setDifficulty] = useState<string>("__all__");
   const [solved, setSolved] = useState<"true" | "false" | "any">("any");
   const [page, setPage] = useState(1);
   const [pageSize] = useState(50);
   const [hintSlug, setHintSlug] = useState<string | null>(null);
   const [hintTitle, setHintTitle] = useState<string>("");
+
+  // Apply presetTopic (deep-linked from WeaknessAnalysis / TopicHeatmap) once
+  useEffect(() => {
+    if (presetTopic) {
+      setTopic(presetTopic);
+      setPresetTopic(null);
+      setPage(1);
+    }
+  }, [presetTopic, setPresetTopic]);
 
   // Debounce search input
   const [debouncedQ, setDebouncedQ] = useState("");

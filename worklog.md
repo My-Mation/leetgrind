@@ -411,3 +411,32 @@ Stage Summary:
   4. Achievements search/filter — search by name/description/category + filter by unlocked/locked status
 - Contest + language data fetched in parallel during sync, persisted to DB, served from cache on GET
 - For My_Mation: weekly summary shows "25 this week · 0d streak · 127 total · 30 topics"; languages shows empty state (privacy); contest panel hidden (0 contests); achievements search/filter works correctly
+
+---
+Task ID: 12
+Agent: main (Z.ai Code)
+Task: Achievement level indicators + more achievements + topic names always visible + in-app topic browsing + remove difficulty chips + more card spacing
+
+Work Log:
+- Added level indicators (L1/L2/L3/L4) below achievement icons based on tier (bronze=L1, silver=L2, gold=L3, platinum=L4). Each tile now shows icon + level number. Verified: 60/60 tiles have level indicators.
+- Added 11 new achievements (49 → 60 total):
+  - Topic Specialists (7): Array/String/Math/Hash Table/DP/Tree Specialist (50+ solves), Graph Specialist (30+)
+  - Dedication (4): First Blood, Consistent (7 active days), Dedicated (50 active days), Devoted (200 active days)
+  - New categories added to CATEGORY_ORDER
+- Redesigned TopicHeatmap: was a grid of tiny 11x11px cells showing only numbers (names on hover). Now a 2/3/4-col grid of larger chips that ALWAYS show topic name + solved count + mini progress bar. Each chip is clickable → opens Problems tab filtered by that topic. Verified: shows "Array 67", "String 33", "Math 28", etc. without hovering.
+- Redesigned WeaknessAnalysisPanel: topic chips were opening Leetcode directly (leetcode.com/tag/slug/). Now they open the Problems tab IN-APP filtered by that topic. Uses a new `presetTopic` field in Zustand store — WeaknessAnalysis sets it + switches to Problems tab; ProblemsPanel reads it on mount via useEffect, applies as topic filter, then clears it. Verified: clicking "Prefix Sum (243)" switches to Problems tab showing "243 problems" filtered by Prefix Sum.
+- Added `presetTopic` field + `setPresetTopic` setter to Zustand store (not persisted to localStorage — it's a one-shot deep-link signal).
+- Updated ProblemsPanel: reads `presetTopic` on mount via useEffect, applies it as the topic filter, clears it. Added useEffect import.
+- SuggestionCard: removed difficulty chip (E/M/H letter in colored box). Was `text-[9px] font-mono-num font-semibold px-1 py-0.5 rounded` with diffColor. Now the card header shows only #ID + primary topic chip. Verified: 0 cards with difficulty chips. Also removed unused DIFF_COLOR/DIFF_LABEL constants.
+- SuggestionCard: increased vertical space — padding from p-3.5 → p-5, spacing from space-y-2.5 → space-y-4. Score font from text-xl → text-2xl. Action buttons from h-7 → h-8. Breakdown padding from pt-2 → pt-3. Cards now have much more breathing room.
+- Lint clean
+
+Stage Summary:
+- 6 user-reported changes all applied and browser-verified:
+  1. ✅ Achievement level indicators (L1-L4) below icons — 60/60 tiles
+  2. ✅ 11 new achievements (60 total) — 7 topic specialists + 4 dedication
+  3. ✅ TopicHeatmap shows names always (no hover needed) — Array 67, String 33, etc.
+  4. ✅ WeaknessAnalysis topics open Problems tab in-app filtered (not Leetcode)
+  5. ✅ SuggestionCard difficulty chips removed — 0 cards with E/M/H
+  6. ✅ SuggestionCard more vertical space — p-5 space-y-4 (was p-3.5 space-y-2.5)
+- Topic browsing is now fully in-app: click any topic anywhere (TopicHeatmap, WeaknessAnalysis) → Problems tab opens filtered by that topic
