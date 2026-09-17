@@ -328,3 +328,50 @@ Stage Summary:
 - No red/green/yellow/orange anywhere — difficulty indicators (E/M/H), mastery tiers (advanced/proficient/developing/novice), achievement tiers (bronze/silver/gold/platinum), stat cards, donut chart, topic heatmap all use single primary color
 - No colored borders on any chips/badges/cards
 - For Slate theme: cyan primary + neutral grays; for other themes: that theme's primary + neutral grays
+
+---
+Task ID: 10
+Agent: main (Z.ai Code)
+Task: Add separate Achievements page (Minecraft-style icon grid + hover popups) + expand to 49 achievements
+
+Work Log:
+- Expanded achievements list from 19 → 49 across 11 categories:
+  - Solve Milestones (8): First Steps, Getting Started, Half Century, Centurion, Double Century, 500 Club, Four-Digit, 2000 Club
+  - Easy Masters (5): First Easy, Easy Picker, Easy Champion, Easy Master, Easy Legend
+  - Medium Masters (5): First Medium, Medium Picker, Medium Champion, Medium Master, Medium Legend
+  - Hard Masters (4): Hardened, Hardcore, Hard Master, Hard Legend
+  - Topic Coverage (5): Topic Explorer, Polyglot, Comprehensive, Renaissance, Polymath
+  - Topic Mastery (5): Topic Master, Grandmaster, Multi-Master, Poly-Master, Omnimaster
+  - Streaks (4): Daily Grind, Week Warrior, Marathon, Unstoppable
+  - Activity (3): Active Week, Active Month, Active Year
+  - Reputation (3): Reputed, Prominent, Famous
+  - Ranking (4): Climber, Top 500K, Top 100K, Elite
+  - Balance (3): Well-Rounded, Balanced, Perfectly Balanced
+- Redesigned AchievementsPanel as Minecraft-style icon grid:
+  - Each achievement = square tile with just an icon (no text by default)
+  - Unlocked tiles: primary-colored icon, subtle muted bg, hover bg
+  - Locked tiles: padlock icon, dimmed opacity (50%), brighter on hover
+  - Grid: 4 cols mobile → 10 cols desktop
+  - Categories shown as separate Card sections with header + X/Y count badge
+  - Each tile wrapped in HoverCard (Radix) — hovering shows a popup with:
+    - Large icon + achievement name + tier·category label
+    - Description text
+    - Requirements row: "current / target" with progress bar
+    - Status line: "✓ unlocked" or "N more to unlock"
+  - Header summary card: "X / Y unlocked · Z% complete · N remaining" + progress bar
+- Added "Achievements" tab to page.tsx (between Problems and Settings)
+  - Tabs grid changed from 4 cols → 5 cols on desktop, 3 cols on mobile
+  - Mobile label: "Awards" (shorter)
+  - Trophy icon
+- Added "achievements" to TabId type in Zustand store
+- Removed AchievementsPanel from OverviewPanel (it's now its own dedicated page)
+- Verified via VLM on screenshot: hover popup shows name/tier/description/requirements/progress/status correctly; grid layout with category sections; dark theme; unlocked icons in primary color (cyan), locked with padlocks; no red/green/yellow
+- For My_Mation: 17/49 unlocked (35%) — Solve Milestones 4/8, Easy Masters 3/5, Medium Masters 3/5, Hard Masters 1/4, Topic Coverage 4/5, Topic Mastery 2/5, Streaks 0/4, Activity 0/3, Reputation 0/3, Ranking 1/4, Balance 1/3
+- Lint clean
+
+Stage Summary:
+- New Achievements tab added to the tab bar (5 tabs now: Overview/Suggestions/Problems/Achievements/Settings)
+- 49 achievements organized into 11 Minecraft-style categories
+- Icon-only grid tiles with rich hover popups (name, tier, description, requirements, progress bar, status)
+- Removed from Overview (was cluttering the main dashboard)
+- Stays within the 1-accent-color policy: unlocked icons use primary, locked use muted-foreground padlocks

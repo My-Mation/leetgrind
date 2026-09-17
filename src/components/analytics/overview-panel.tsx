@@ -12,7 +12,6 @@ import { CalendarHeatmap } from "./calendar-heatmap";
 import { ProgressChart } from "./progress-chart";
 import { MasteryPanel } from "./mastery-panel";
 import { GoalsPanel } from "./goals-panel";
-import { AchievementsPanel } from "./achievements-panel";
 import { DifficultyDonut } from "./difficulty-donut";
 import { TopicRadarChart } from "./topic-radar-chart";
 import { WeaknessAnalysisPanel } from "./weakness-analysis-panel";
@@ -193,13 +192,11 @@ export function OverviewPanel() {
         <RecentActivity recent={d.recent} />
       </div>
 
-      {/* Weakness analysis + Goals + Achievements */}
+      {/* Weakness analysis + Goals */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <WeaknessAnalysisPanel />
         <GoalsPanel />
       </div>
-
-      <AchievementsPanel />
 
       {/* Mastery bars */}
       <MasteryBars topicBadges={d.topicBadges} />

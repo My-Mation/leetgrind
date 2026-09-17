@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEFAULT_THEME_ID } from "@/lib/themes";
 
-export type TabId = "overview" | "suggestions" | "problems" | "settings";
+export type TabId = "overview" | "suggestions" | "problems" | "achievements" | "settings";
 
 interface AppState {
   username: string;
