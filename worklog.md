@@ -742,3 +742,36 @@ Stage Summary:
   4. ✅ Drag stays at mouse pointer (getBoundingClientRect + scale fix)
   5. ✅ Stronger center gravity (4x, smaller orbs closer to roots)
   6. ✅ Constant drift (random 0.12 force, never still)
+
+---
+Task ID: 21
+Agent: main (Z.ai Code)
+Task: Make bubbles opaque + add visual uniqueness + reduce box height
+
+Work Log:
+1. Opaque bubbles: changed fillOpacity from `opacity * 0.12` (nearly transparent) to solid per-level opacity:
+   - Level 0 (roots): fillOpacity = 1.0 (fully opaque)
+   - Level 1: fillOpacity = 0.85
+   - Level 2: fillOpacity = 0.65
+   - Level 3+: fillOpacity = 0.50
+   Bubbles now have solid primary color fill, visible and distinct.
+
+2. Visual uniqueness per status/level:
+   - Mastered nodes: outer dashed ring (circle with r+3, fill="none", strokeDasharray="2 3", strokeOpacity=0.4) — a decorative halo around the bubble
+   - Proficient nodes: thicker border (strokeWidth=1.5)
+   - Weak nodes: dashed border (strokeDasharray="3 2") — visually distinct from solid-border nodes
+   - Default nodes: solid border (strokeWidth=1)
+   - Different fill opacity per level creates depth (roots are most prominent, leaves are subtler)
+
+3. Text readability: changed text fill from `var(--foreground)` / `var(--primary)` to `var(--primary-foreground)` for all text inside circles. This contrasts properly with the solid primary background (light text on dark primary in dark themes, dark text on light primary in light themes).
+
+4. Reduced box height: viewBox changed from "0 0 1190 480" to "0 0 1190 380" (21% shorter). Formula changed from min(480, w*0.42) to min(380, w*0.33).
+
+- Verified via DOM: viewBox="0 0 1190 380", 36 circles (34 nodes + 2 mastered outer rings), fillOpacity values [1.0, 0.85, ...] (opaque), 11 dashed circles (mastered rings + weak borders)
+- Lint clean
+
+Stage Summary:
+- Bubbles are now solid opaque (fillOpacity 0.5-1.0 based on level)
+- Visual uniqueness: mastered nodes get dashed halo ring, weak nodes get dashed border, proficient nodes get thicker border, different opacity per level creates depth
+- Box height reduced to 380px (was 480px, 21% shorter)
+- Text uses primary-foreground for readability on solid primary fill

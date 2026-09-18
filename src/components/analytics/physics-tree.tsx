@@ -162,7 +162,7 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
         const rect = containerRef.current.getBoundingClientRect();
         setDims({
           width: Math.max(400, rect.width),
-          height: Math.max(350, Math.min(480, rect.width * 0.42)),
+          height: Math.max(320, Math.min(380, rect.width * 0.33)),
         });
       }
     };
@@ -406,13 +406,32 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
                 onMouseEnter={() => setHoveredId(node.id)}
                 onMouseLeave={() => setHoveredId(null)}
               >
+                {/* Outer ring for mastered nodes */}
+                {node.status === "mastered" && (
+                  <circle
+                    r={isHovered ? r + 5 : r + 3}
+                    fill="none"
+                    stroke="var(--primary)"
+                    strokeWidth={1.5}
+                    strokeOpacity={0.4}
+                    strokeDasharray="2 3"
+                  />
+                )}
                 <circle
                   r={isHovered ? r + 3 : r}
                   fill="var(--primary)"
-                  fillOpacity={opacity * 0.12}
+                  fillOpacity={
+                    node.level === 0 ? 1.0 :
+                    node.level === 1 ? 0.85 :
+                    node.level === 2 ? 0.65 : 0.5
+                  }
                   stroke="var(--primary)"
-                  strokeWidth={isHovered ? 2 : 1}
-                  strokeOpacity={opacity}
+                  strokeWidth={
+                    node.status === "mastered" ? 2 :
+                    node.status === "proficient" ? 1.5 : 1
+                  }
+                  strokeOpacity={1}
+                  strokeDasharray={node.status === "weak" ? "3 2" : undefined}
                 />
                 {/* Topic name inside circle */}
                 <text
@@ -420,7 +439,7 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
                   dy={showCount ? "-0.3em" : "0.35em"}
                   style={{
                     fontSize: node.level === 0 ? "9px" : node.level === 1 ? "8px" : "7px",
-                    fill: "var(--foreground)",
+                    fill: "var(--primary-foreground)",
                     fontWeight: node.level === 0 ? 600 : 400,
                     fontFamily: "var(--font-geist-mono)",
                     pointerEvents: "none",
@@ -435,7 +454,7 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
                     dy="0.9em"
                     style={{
                       fontSize: node.level === 0 ? "8px" : "7px",
-                      fill: "var(--primary)",
+                      fill: "var(--primary-foreground)",
                       fontWeight: 600,
                       fontFamily: "var(--font-geist-mono)",
                       pointerEvents: "none",
@@ -451,7 +470,7 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
                     dy="0.35em"
                     style={{
                       fontSize: "8px",
-                      fill: "var(--primary)",
+                      fill: "var(--primary-foreground)",
                       fontWeight: 600,
                       fontFamily: "var(--font-geist-mono)",
                       pointerEvents: "none",
