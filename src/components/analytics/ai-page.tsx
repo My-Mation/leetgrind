@@ -9,11 +9,12 @@ import { useAppStore } from "@/store/useAppStore";
 import {
   BrainCircuit, RefreshCw, Loader2, ArrowRight, AlertTriangle,
   CheckCircle2, Lightbulb, Target, Calendar, ListChecks,
-  ExternalLink, Sparkles, ChevronDown, ChevronRight, FolderTree,
+  ExternalLink, Sparkles, FolderTree,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { TopicTreeNode } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { PhysicsTree } from "./physics-tree";
 
 const INSIGHT_ICON: Record<string, any> = {
   strength: CheckCircle2,
@@ -216,7 +217,7 @@ export function AIPage() {
                     topic tree — what you&apos;ve solved
                   </span>
                 </div>
-                <TopicTree nodes={insights.data.topicTree} />
+                <PhysicsTree nodes={insights.data.topicTree} />
               </CardContent>
             </Card>
           )}
@@ -366,61 +367,4 @@ function AISuggestionCard({ s }: { s: LLMSuggestion }) {
   );
 }
 
-// ---- Topic Tree ---- recursive hierarchy showing connected topics with status
 
-function TopicTree({ nodes }: { nodes: TopicTreeNode[] }) {
-  return (
-    <div className="space-y-0.5">
-      {nodes.map((node) => (
-        <TreeBranch key={node.slug} node={node} depth={0} />
-      ))}
-    </div>
-  );
-}
-
-function TreeBranch({ node, depth }: { node: TopicTreeNode; depth: number }) {
-  const [open, setOpen] = useState(depth === 0);
-  const hasChildren = node.children.length > 0;
-  const Chevron = open ? ChevronDown : ChevronRight;
-
-  return (
-    <div>
-      <button
-        onClick={() => hasChildren && setOpen(!open)}
-        className="flex items-center gap-2 w-full px-2 py-1.5 rounded hover:bg-muted/20 transition-colors text-left"
-        style={{ paddingLeft: `${depth * 16 + 8}px` }}
-      >
-        {hasChildren ? (
-          <Chevron className="h-3.5 w-3.5 text-primary shrink-0" />
-        ) : (
-          <span className="w-3.5 shrink-0" />
-        )}
-        <span
-          className={cn(
-            "text-sm",
-            depth === 0 ? "font-semibold text-foreground" : "text-foreground/85",
-            depth >= 2 && "text-xs text-muted-foreground"
-          )}
-        >
-          {node.topic}
-        </span>
-        <span className="font-mono-num text-[10px] text-primary shrink-0">
-          {node.solvedCount > 0 ? `${node.solvedCount}` : "—"}
-        </span>
-        <span className="text-[9px] uppercase tracking-wider text-muted-foreground/70 font-mono shrink-0">
-          {node.status}
-        </span>
-      </button>
-      {hasChildren && open && (
-        <div
-          className="border-l border-border/30 ml-3"
-          style={{ marginLeft: `${depth * 16 + 15}px` }}
-        >
-          {node.children.map((child) => (
-            <TreeBranch key={child.slug} node={child} depth={depth + 1} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}

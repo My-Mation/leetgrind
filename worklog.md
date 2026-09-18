@@ -651,3 +651,46 @@ Stage Summary:
 - Parent nodes aggregate children (solvedCount = sum, status = best)
 - The LLM is asked to generate this hierarchy — its unique value-add vs Leetcode's flat topic list
 - The stub uses a fixed hierarchy + real data; when LLM is wired, it can customize the tree based on the user's specific strengths/gaps
+
+---
+Task ID: 18
+Agent: main (Z.ai Code)
+Task: Build physics-based force-directed tree visualization (nodes auto-organize via physics simulation)
+
+Work Log:
+- Built PhysicsTree component (src/components/analytics/physics-tree.tsx) — a force-directed graph that auto-generates its layout from the AI's topic tree response
+- Physics simulation using requestAnimationFrame:
+  - Repulsion: all node pairs push apart (inverse square law, F = 4000/d²)
+  - Attraction: linked nodes pull together (Hooke's law spring, rest length = 60 + level * 25)
+  - Gravity: all nodes pulled toward center (0.002 factor)
+  - Damping: velocity decays 82% per frame
+  - Bounds: nodes kept within SVG dimensions
+- SVG rendering:
+  - Nodes: <g> elements with <circle> + <text>, directly positioned via transform attribute
+  - Links: <line> elements connecting parent→child, updated each frame
+  - Direct DOM manipulation via refs (no React re-renders per frame — performant)
+  - Node sizes by level: r=26 (roots), 18 (L1), 14 (L2), 10 (L3+)
+  - Node color: primary with opacity based on status (mastered=1.0, proficient=0.8, developing=0.6, weak=0.4, untouched=0.2)
+  - Solved count shown inside circle
+  - Topic name + status label below circle
+- Container auto-measures width, SVG is responsive (width=100%, height=auto)
+- Drag interaction: mouse down on node starts drag, mouse move updates position, mouse up releases. Dragging sets isDragging=true (node stays fixed, physics continues around it)
+- Hover interaction: hovering a node highlights connected links (thicker stroke), shows tooltip with topic name + solved count + status
+- Replaced old collapsible TopicTree (recursive TreeBranch) with PhysicsTree in the AI page
+- Removed old TopicTree + TreeBranch component definitions
+- Cleaned up unused imports (ChevronDown, ChevronRight removed; useEffect, useRef removed from ai-page)
+- Verified via browser: SVG renders with 41 circles (nodes), 36 lines (links), 115 text elements (labels + counts + status) across 1190x700px
+- VLM confirmed: "physics-based force-directed tree visualization with circles as nodes, connecting lines, organic non-linear layout, topic names labeled near nodes, interactive appearance"
+- Lint clean
+
+Stage Summary:
+- Topic tree is now a physics-based force-directed graph that auto-organizes from the AI response
+- 41 nodes (5 categories + 25+ topics + nested children) connected by 36 links
+- Nodes push apart (repulsion), pull together (spring attraction), settle toward center (gravity)
+- Draggable — grab any node and drag it, the rest of the tree re-organizes around it
+- Hoverable — hover shows tooltip + highlights connected links
+- Node size varies by depth (roots=26px, leaves=10px)
+- Node opacity varies by status (mastered=full, untouched=20%)
+- Solved count inside circle, topic name + status below
+- The layout is generated entirely by physics — no fixed positions, the tree finds its own shape
+- When the AI returns a different tree, the physics re-simulates and the layout auto-generates
