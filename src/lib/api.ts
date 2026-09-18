@@ -296,12 +296,19 @@ export interface LLMSuggestion {
   topicTags: { name: string; slug: string }[];
   url: string;
 }
+export interface TopicTreeNode {
+  topic: string;
+  slug: string;
+  solvedCount: number;
+  children: { name: string; slug: string; solved: boolean }[];
+}
 export interface LLMResponse {
   summary: string;
   insights: LLMInsight[];
   suggestions: LLMSuggestion[];
   recommendations: { doNext: string[]; avoid: string[]; focus: string[] };
   studyPlan: { thisWeek: string[]; thisMonth: string[] };
+  topicTree: TopicTreeNode[];
   generatedAt: string;
   source: "stub" | "llm";
   _context?: {

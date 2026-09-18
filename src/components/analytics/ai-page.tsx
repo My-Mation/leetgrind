@@ -9,9 +9,10 @@ import { useAppStore } from "@/store/useAppStore";
 import {
   BrainCircuit, RefreshCw, Loader2, ArrowRight, AlertTriangle,
   CheckCircle2, Lightbulb, Target, Calendar, ListChecks,
-  ExternalLink, Sparkles,
+  ExternalLink, Sparkles, ChevronDown, ChevronRight, FolderTree,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
+import type { TopicTreeNode } from "@/lib/api";
 
 const INSIGHT_ICON: Record<string, any> = {
   strength: CheckCircle2,
@@ -64,7 +65,7 @@ export function AIPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
@@ -131,9 +132,35 @@ export function AIPage() {
         </div>
       ) : insights.isError || !insights.data ? (
         <Card className="bg-card/40 border-border/60">
-          <CardContent className="p-6">
+          <CardContent className="p-8 text-center space-y-3">
+            <AlertTriangle className="h-8 w-8 text-muted-foreground/40 mx-auto" />
             <div className="text-sm text-muted-foreground font-mono-num">
-              failed to load AI insights — try refreshing
+              failed to load AI insights
+            </div>
+            <div className="text-[10px] text-muted-foreground/70">
+              {insights.error?.message ?? "the AI service may be unavailable or rate-limited"}
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleRefresh}
+              className="gap-2 font-mono-num text-xs h-8"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              retry
+            </Button>
+          </CardContent>
+        </Card>
+      ) : insights.data.insights.length === 0 &&
+        insights.data.suggestions.length === 0 ? (
+        <Card className="bg-card/40 border-border/60">
+          <CardContent className="p-8 text-center space-y-2">
+            <BrainCircuit className="h-8 w-8 text-muted-foreground/40 mx-auto" />
+            <div className="text-sm text-muted-foreground font-mono-num">
+              no AI data available yet
+            </div>
+            <div className="text-[10px] text-muted-foreground/70">
+              sync your profile and solve some problems to get personalized insights
             </div>
           </CardContent>
         </Card>
@@ -177,6 +204,21 @@ export function AIPage() {
             <RecCard title="this week" items={insights.data.studyPlan.thisWeek} icon={Calendar} />
             <RecCard title="this month" items={insights.data.studyPlan.thisMonth} icon={ListChecks} />
           </div>
+
+          {/* Topic tree — what you've solved */}
+          {insights.data.topicTree && insights.data.topicTree.length > 0 && (
+            <Card className="bg-card/40 border-border/60">
+              <CardContent className="p-5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <FolderTree className="h-4 w-4 text-primary" />
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono-num">
+                    topic tree — what you&apos;ve solved
+                  </span>
+                </div>
+                <TopicTree nodes={insights.data.topicTree} />
+              </CardContent>
+            </Card>
+          )}
 
           {/* AI-suggested problems */}
           {insights.data.suggestions.length > 0 && (
@@ -319,6 +361,85 @@ function AISuggestionCard({ s }: { s: LLMSuggestion }) {
         <ArrowRight className="h-3 w-3 mt-0.5 shrink-0 text-primary" />
         <span>{s.reason}</span>
       </div>
+    </div>
+  );
+}
+
+// ---- Topic Tree ---- collapsible tree showing topics → solved problems
+
+function TopicTree({ nodes }: { nodes: TopicTreeNode[] }) {
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const initialized = useRef(false);
+
+  // Expand first node when data first arrives
+  useEffect(() => {
+    if (!initialized.current && nodes.length > 0) {
+      initialized.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setExpanded(new Set([nodes[0].slug]));
+    }
+  }, [nodes]);
+
+  const toggle = (slug: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  };
+
+  return (
+    <div className="space-y-1">
+      {nodes.map((node) => {
+        const isOpen = expanded.has(node.slug);
+        return (
+          <div key={node.slug}>
+            <button
+              onClick={() => toggle(node.slug)}
+              className="flex items-center gap-2 w-full px-2 py-1.5 rounded hover:bg-muted/20 transition-colors text-left"
+            >
+              {isOpen ? (
+                <ChevronDown className="h-3.5 w-3.5 text-primary shrink-0" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              )}
+              <span className="text-sm font-medium text-foreground/90">{node.topic}</span>
+              <span className="font-mono-num text-[10px] text-primary shrink-0">
+                {node.solvedCount} solved
+              </span>
+              <span className="font-mono-num text-[9px] text-muted-foreground shrink-0">
+                ({node.children.length} problems)
+              </span>
+            </button>
+            {isOpen && (
+              <div className="ml-5 border-l border-border/40 pl-3 space-y-0.5">
+                {node.children.map((child, i) => (
+                  <div
+                    key={`${child.slug}-${i}`}
+                    className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted/20 rounded transition-colors"
+                  >
+                    <CheckCircle2 className="h-3 w-3 text-primary shrink-0" />
+                    <button
+                      onClick={() =>
+                        window.open(
+                          `https://leetcode.com/problems/${child.slug}/`,
+                          "_blank",
+                          "noopener,noreferrer"
+                        )
+                      }
+                      className="text-foreground/80 hover:text-primary transition-colors truncate flex-1 text-left"
+                      title={child.name}
+                    >
+                      {child.name}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

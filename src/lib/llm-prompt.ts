@@ -34,6 +34,12 @@ export interface LLMSuggestion {
   url: string;
 }
 
+export interface TopicTreeNode {
+  topic: string;
+  slug: string;
+  solvedCount: number;
+  children: { name: string; slug: string; solved: boolean }[];
+}
 export interface LLMResponse {
   summary: string;
   insights: LLMInsight[];
@@ -47,6 +53,7 @@ export interface LLMResponse {
     thisWeek: string[];
     thisMonth: string[];
   };
+  topicTree: TopicTreeNode[];
   generatedAt: string;
   source: "stub" | "llm";
   _context?: {

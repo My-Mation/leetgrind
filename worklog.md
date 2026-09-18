@@ -561,3 +561,38 @@ Stage Summary:
 - On completion: syncs Leetcode profile, sets daily target, saves user profile to localStorage, shows main dashboard
 - On subsequent visits: onboarding is skipped (onboardingComplete flag in localStorage)
 - The collected preferences (goal, timeline, difficulty, experience) are stored in userProfile and can be passed to the LLM context for personalized AI insights
+
+---
+Task ID: 16
+Agent: main (Z.ai Code)
+Task: Fix AI page full-width layout + topic tree visualization + proper error/empty handling
+
+Work Log:
+- Removed max-w-4xl mx-auto constraint from AIPage — content now uses full page width (96% of viewport vs ~70% before). Verified via getBoundingClientRect: contentWidth=1232px, viewportWidth=1280px, widthPct=96%.
+- Added TopicTreeNode type (topic, slug, solvedCount, children[{name, slug, solved}]) to LLMResponse in both llm-prompt.ts and api.ts.
+- Built buildTopicTree function in /api/llm/insights endpoint: fetches all solved markers for the user, cross-references with cached Problem table for topic tags, groups solved problems by topic, dedupes, caps at 50 children per topic, returns tree sorted by solvedCount desc. Only includes topics with actual solved problems (filter children.length > 0).
+- Updated LLM stub to include topicTree: [] (overwritten by endpoint).
+- Updated LLM system prompt to ask AI for structured topic tree data.
+- Built TopicTree component in ai-page.tsx:
+  - Collapsible tree nodes (click to expand/collapse)
+  - Each topic shows: name + solved count + child count
+  - First topic expanded by default (uses useEffect + ref to initialize after data loads)
+  - Children show: ✓ checkmark + problem name (click to open on Leetcode)
+  - Tree structure with left border + indentation for children
+  - Up to 50 problems shown per topic
+- Fixed topic tree initial expansion bug: useState was initialized with nodes[0]?.slug before data arrived (undefined). Fixed with useRef + useEffect pattern: initialize expanded state when data first loads.
+- Added proper error handling on AI page:
+  - Loading: skeleton cards
+  - Error: centered card with AlertTriangle icon + error message + retry button
+  - Empty (no insights + no suggestions): centered card with BrainCircuit icon + "sync your profile and solve some problems" message
+  - Partial data: sections wrapped in conditionals (topicTree only shows if length > 0, suggestions only show if length > 0)
+- Verified via curl: topicTree returns 30 nodes with real solved problems (Array: 67 solved, 50 children incl 3Sum/4Sum; String: 33 solved, 33 children incl Add Binary; Math: 28 solved, etc.)
+- Verified via browser: topic tree renders on AI Coach page, Array expanded by default showing 3Sum/4Sum/etc., other topics collapsed
+- Lint clean
+
+Stage Summary:
+- AI Coach page now uses full page width (no excessive side margins)
+- Topic tree visualization shows topics → solved problems in a collapsible tree (30 topics, ~128 solved problems mapped)
+- Proper error/empty handling: loading skeleton, error with retry, empty state with guidance, partial data handling
+- Topic tree built from real user data (solved markers + topic tags from cached Problem table)
+- First topic auto-expanded on data load, others expandable on click

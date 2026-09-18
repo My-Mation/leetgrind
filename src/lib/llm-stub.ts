@@ -2,7 +2,7 @@
 // Uses the user's actual data to generate realistic-looking insights and suggestions.
 // When an LLM API key is provided, these are replaced with real AI output.
 
-import type { LLMContext, LLMResponse, LLMInsight, LLMSuggestion } from "./llm-prompt";
+import type { LLMContext, LLMResponse, LLMInsight, LLMSuggestion, TopicTreeNode } from "./llm-prompt";
 
 export function generateStubResponse(ctx: LLMContext): LLMResponse {
   const { profile, suggestions, mastery } = ctx;
@@ -151,6 +151,7 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
     suggestions: suggestionsOut,
     recommendations: { doNext, avoid, focus },
     studyPlan: { thisWeek, thisMonth },
+    topicTree: [],
     generatedAt: new Date().toISOString(),
     source: "stub",
     _context: {
