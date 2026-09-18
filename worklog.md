@@ -694,3 +694,27 @@ Stage Summary:
 - Solved count inside circle, topic name + status below
 - The layout is generated entirely by physics — no fixed positions, the tree finds its own shape
 - When the AI returns a different tree, the physics re-simulates and the layout auto-generates
+
+---
+Task ID: 19
+Agent: main (Z.ai Code)
+Task: Fix connecting lines (rubber band curves) + filter untouched topics from physics tree
+
+Work Log:
+- Fixed connecting lines: changed from <line> (straight) to <path> with quadratic bezier curves. The old code was setting `d` attribute on <line> elements which don't support it — lines were rendering wrong.
+- Added rubberBandPath() function: computes a quadratic bezier with perpendicular sag. Control point = midpoint + perpendicular offset proportional to link length (longer links sag more, like a rubber band).
+  - Formula: M ax,ay Q (mx + perpX * sag), (my + perpY * sag) bx,by
+  - sag = min(30, dist * 0.12) — more sag for longer links
+  - perpX/perpY = perpendicular direction (-dy/dist, dx/dist)
+- Updated physics tick: now updates `d` attribute on <path> elements (not <line>), with rubber band curve updated every frame as nodes move
+- Changed rendered element from <line> to <path> with fill="none", stroke="primary", strokeLinecap="round"
+- Added filterTree() function: recursively removes nodes where solvedCount === 0 AND no children with solves. Applied before flattenTree.
+- Verified via DOM: before = 41 circles, 36 lines, 115 texts; after = 34 circles, 29 paths, 101 texts, 0 lines. 7 untouched topics removed.
+- Verified path d attribute: "M682.8,125.1 Q657.4,181.6 660.4,243.5" — quadratic bezier with perpendicular control point (rubber band effect)
+- Lint clean
+
+Stage Summary:
+- Connecting lines are now rubber-band curves (quadratic bezier with sag) instead of straight lines
+- Untouched topics (0 solved) are filtered out — only topics with actual solves show in the tree
+- 7 untouched topics removed (41→34 nodes), matching 7 fewer links (36→29)
+- Links use <path> with Q command, updated every frame as physics moves nodes

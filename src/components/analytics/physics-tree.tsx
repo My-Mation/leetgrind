@@ -33,6 +33,16 @@ const STATUS_OPACITY: Record<string, number> = {
 
 const NODE_RADIUS: Record<number, number> = { 0: 26, 1: 18, 2: 14, 3: 10 };
 
+// Recursively filter out untouched topics (solvedCount === 0 with no solved children)
+function filterTree(nodes: TopicTreeNode[]): TopicTreeNode[] {
+  return nodes
+    .map((node) => ({
+      ...node,
+      children: filterTree(node.children),
+    }))
+    .filter((node) => node.solvedCount > 0 || node.children.length > 0);
+}
+
 function flattenTree(
   tree: TopicTreeNode[],
   width: number,
@@ -54,13 +64,11 @@ function flattenTree(
     const id = `${node.slug}-${level}-${index}`;
     let x: number, y: number;
     if (level === 0) {
-      // Roots spread in a wide arc across the top
       const angle = ((index + 0.5) / roots) * Math.PI - Math.PI / 2;
       const radius = Math.min(width, height) * 0.3;
       x = cx + Math.cos(angle) * radius;
       y = cy + Math.sin(angle) * radius * 0.6;
     } else {
-      // Children start near parent, slightly offset
       x = cx + (Math.random() - 0.5) * 200;
       y = cy + (Math.random() - 0.5) * 150;
     }
@@ -88,6 +96,23 @@ function flattenTree(
   return { nodes, links };
 }
 
+// Compute a rubber-band curved path between two points
+function rubberBandPath(ax: number, ay: number, bx: number, by: number): string {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  if (dist < 1) return `M${ax},${ay} L${bx},${by}`;
+  // Perpendicular direction for curve offset
+  const perpX = -dy / dist;
+  const perpY = dx / dist;
+  // Sag amount: more sag for longer links (rubber band effect)
+  const sag = Math.min(30, dist * 0.12);
+  // Control point: midpoint + perpendicular offset
+  const mx = (ax + bx) / 2 + perpX * sag;
+  const my = (ay + by) / 2 + perpY * sag;
+  return `M${ax.toFixed(1)},${ay.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}`;
+}
+
 export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ width: 800, height: 500 });
@@ -109,9 +134,11 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
     return () => window.removeEventListener("resize", measure);
   }, []);
 
+  // Filter untouched topics, then flatten
+  const filteredTree = useMemo(() => filterTree(tree), [tree]);
   const { nodes: graphNodes, links } = useMemo(
-    () => flattenTree(tree, dims.width, dims.height),
-    [tree, dims]
+    () => flattenTree(filteredTree, dims.width, dims.height),
+    [filteredTree, dims]
   );
 
   const nodesRef = useRef<GNode[]>(graphNodes);
@@ -147,7 +174,6 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
           const dy = b.y - a.y;
           const distSq = dx * dx + dy * dy;
           const dist = Math.max(5, Math.sqrt(distSq));
-          // Stronger repulsion for closer nodes
           const force = 4000 / (distSq + 100);
           const fx = (dx / dist) * force;
           const fy = (dy / dist) * force;
@@ -158,7 +184,7 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
         }
       }
 
-      // 2. Attraction (links)
+      // 2. Attraction (links) — spring force
       const nodeMap = new Map(ns.map((n) => [n.id, n]));
       for (const link of links) {
         const a = nodeMap.get(link.source);
@@ -190,29 +216,26 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
         n.vy *= 0.82;
         n.x += n.vx;
         n.y += n.vy;
-        // Keep within bounds
         const r = NODE_RADIUS[n.level] ?? 12;
         n.x = Math.max(r + 10, Math.min(dims.width - r - 10, n.x));
         n.y = Math.max(r + 10, Math.min(dims.height - r - 10, n.y));
       }
 
-      // 5. Update DOM directly (no React re-render)
+      // 5. Update DOM directly — nodes
       for (const n of ns) {
         const el = nodeEls.current.get(n.id);
         if (el) {
           el.setAttribute("transform", `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`);
         }
       }
+      // 5b. Update DOM directly — links (rubber band curves)
       for (const link of links) {
         const a = nodeMap.get(link.source);
         const b = nodeMap.get(link.target);
         if (!a || !b) continue;
         const el = linkEls.current.get(`${link.source}-${link.target}`);
         if (el) {
-          // Quadratic bezier with slight curve
-          const mx = (a.x + b.x) / 2;
-          const my = (a.y + b.y) / 2;
-          el.setAttribute("d", `M${a.x.toFixed(1)},${a.y.toFixed(1)} L${b.x.toFixed(1)},${b.y.toFixed(1)}`);
+          el.setAttribute("d", rubberBandPath(a.x, a.y, b.x, b.y));
         }
       }
 
@@ -289,25 +312,25 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
         height={dims.height}
         className="w-full h-auto"
       >
-        {/* Links */}
+        {/* Links — rubber band curved paths */}
         <g>
           {links.map((link) => {
             const a = graphNodes.find((n) => n.id === link.source);
             const b = graphNodes.find((n) => n.id === link.target);
             if (!a || !b) return null;
+            const key = `${link.source}-${link.target}`;
             return (
-              <line
-                key={`${link.source}-${link.target}`}
+              <path
+                key={key}
                 ref={(el) => {
-                  if (el) linkEls.current.set(`${link.source}-${link.target}`, el);
+                  if (el) linkEls.current.set(key, el);
                 }}
-                x1={a.x}
-                y1={a.y}
-                x2={b.x}
-                y2={b.y}
-                stroke="var(--border)"
-                strokeWidth={hoveredId && (hoveredId === link.source || hoveredId === link.target) ? 2 : 1}
-                strokeOpacity={hoveredId && (hoveredId === link.source || hoveredId === link.target) ? 0.8 : 0.3}
+                d={rubberBandPath(a.x, a.y, b.x, b.y)}
+                fill="none"
+                stroke="var(--primary)"
+                strokeWidth={hoveredId && (hoveredId === link.source || hoveredId === link.target) ? 2 : 1.2}
+                strokeOpacity={hoveredId && (hoveredId === link.source || hoveredId === link.target) ? 0.6 : 0.25}
+                strokeLinecap="round"
               />
             );
           })}
