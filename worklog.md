@@ -596,3 +596,58 @@ Stage Summary:
 - Proper error/empty handling: loading skeleton, error with retry, empty state with guidance, partial data handling
 - Topic tree built from real user data (solved markers + topic tags from cached Problem table)
 - First topic auto-expanded on data load, others expandable on click
+
+---
+Task ID: 17
+Agent: main (Z.ai Code)
+Task: Redesign topic tree as hierarchical concept tree (topics → sub-topics, not individual problems)
+
+Work Log:
+- User clarification: "I wanted the topic tree like array and in there strings and then 2 pointers n shit as sub branch not actual problem numbers. I want the topics to look connected n shit. Otherwise why would I need LLM when I can get this from Leetcode itself"
+- Completely redesigned TopicTreeNode: was { topic, slug, solvedCount, children: [{name, slug, solved}] } (problems under topics). Now { topic, slug, solvedCount, status, children: TopicTreeNode[] } — recursive, topics nested under topics.
+- Updated type in both llm-prompt.ts and api.ts to match the recursive structure.
+- Defined a hardcoded TOPIC_HIERARCHY in llm-stub.ts with 5 top-level categories:
+  - Fundamentals → Array, String, Hash Table, Math, Sorting, Matrix, Simulation
+  - Pointers & Windows → Two Pointers, Sliding Window, Prefix Sum, Counting
+  - Searching → Binary Search, Divide and Conquer
+  - Trees & Graphs → Tree (→ Binary Tree, BST, Trie, Segment Tree), Heap, Graph (→ DFS, BFS, Union Find, Topological Sort, Shortest Path), Linked List
+  - Advanced → Dynamic Programming, Backtracking, Greedy, Stack, Monotonic Stack, Queue, Bit Manipulation, Design, Recursion, Game Theory
+- Updated buildTopicTree in stub: walks the hierarchy, looks up each topic's solve count from the user's topicBadges, computes status (mastered 50+/proficient 20-49/developing 5-19/weak 1-4/untouched 0), parent solvedCount = sum of children, parent status = best status among children.
+- Fixed parent status computation bug: was using indexOf on wrong array. Now uses proper statusOrder array: ["mastered", "proficient", "developing", "weak", "untouched"] and picks the lowest index (best status).
+- Updated LLM system prompt: added "TOPIC TREE GUIDELINES" section explaining:
+  - The topicTree is a HIERARCHY OF TOPICS (not individual problems)
+  - Group related topics into categories
+  - Nest sub-topics under their parent concept
+  - Use the user's actual solved counts
+  - Compute status for each node
+  - Parent solvedCount = sum of children
+  - Show connections via tree structure (prerequisite relationships)
+  - Don't list individual problems
+- Removed old buildTopicTree function from /api/llm/insights/route.ts (was building from individual solved problems — no longer needed since stub generates the hierarchy).
+- Removed unused TopicTreeNode import from route file.
+- Redesigned TopicTree component in ai-page.tsx:
+  - Was: flat list of topics with expandable problem names
+  - Now: recursive TreeBranch component that renders the hierarchy
+  - Each node: chevron (if has children) + topic name + solved count + status label
+  - Indentation increases with depth (depth * 16px)
+  - Left border line connects children to parent (visual hierarchy)
+  - Top-level categories expanded by default
+  - Nested children can be expanded/collapsed independently
+  - Status shown as uppercase text label (MASTERED/PROFICIENT/DEVELOPING/WEAK/UNTOUCHED)
+  - Unsolved topics show "—" instead of 0
+  - Uses only primary color + neutral grays (no red/green/yellow per color policy)
+- Cleaned up unused imports (useEffect, useRef)
+- Verified via curl: 5 top-level categories with correct statuses (Fundamentals=MASTERED from Array, Pointers=DEVELOPING from Two Pointers, Searching=DEVELOPING, Trees & Graphs=DEVELOPING, Advanced=DEVELOPING)
+- Verified via browser:
+  - Fundamentals expanded showing Array(67/MASTERED), String(33/PROFICIENT), Hash Table(19/DEVELOPING), Math(28/PROFICIENT), Sorting(16/DEVELOPING), Matrix(11/DEVELOPING)
+  - Trees & Graphs expandable showing Tree(13/DEVELOPING), Heap(0/UNTOUCHED), Graph(0/DEVELOPING), Linked List(6/DEVELOPING)
+  - Tree further expandable showing Binary Tree(13/DEVELOPING), Binary Search Tree(0/UNTOUCHED), Trie(1/WEAK) — 3 levels deep!
+- Lint clean
+
+Stage Summary:
+- Topic tree completely redesigned: was a list of individual solved problems under each topic → now a hierarchical concept tree showing how topics connect
+- 5 categories, 25+ topics, some nested 3 levels deep (Trees & Graphs → Tree → Binary Tree/BST/Trie; Trees & Graphs → Graph → DFS/BFS/Union Find)
+- Each node shows solved count + status (mastered/proficient/developing/weak/untouched)
+- Parent nodes aggregate children (solvedCount = sum, status = best)
+- The LLM is asked to generate this hierarchy — its unique value-add vs Leetcode's flat topic list
+- The stub uses a fixed hierarchy + real data; when LLM is wired, it can customize the tree based on the user's specific strengths/gaps

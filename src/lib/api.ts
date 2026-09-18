@@ -300,7 +300,8 @@ export interface TopicTreeNode {
   topic: string;
   slug: string;
   solvedCount: number;
-  children: { name: string; slug: string; solved: boolean }[];
+  status: "mastered" | "proficient" | "developing" | "weak" | "untouched";
+  children: TopicTreeNode[];
 }
 export interface LLMResponse {
   summary: string;

@@ -11,8 +11,9 @@ import {
   CheckCircle2, Lightbulb, Target, Calendar, ListChecks,
   ExternalLink, Sparkles, ChevronDown, ChevronRight, FolderTree,
 } from "lucide-react";
-import { useMemo, useState, useEffect, useRef } from "react";
+import { useMemo, useState } from "react";
 import type { TopicTreeNode } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 const INSIGHT_ICON: Record<string, any> = {
   strength: CheckCircle2,
@@ -365,81 +366,61 @@ function AISuggestionCard({ s }: { s: LLMSuggestion }) {
   );
 }
 
-// ---- Topic Tree ---- collapsible tree showing topics → solved problems
+// ---- Topic Tree ---- recursive hierarchy showing connected topics with status
 
 function TopicTree({ nodes }: { nodes: TopicTreeNode[] }) {
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const initialized = useRef(false);
+  return (
+    <div className="space-y-0.5">
+      {nodes.map((node) => (
+        <TreeBranch key={node.slug} node={node} depth={0} />
+      ))}
+    </div>
+  );
+}
 
-  // Expand first node when data first arrives
-  useEffect(() => {
-    if (!initialized.current && nodes.length > 0) {
-      initialized.current = true;
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setExpanded(new Set([nodes[0].slug]));
-    }
-  }, [nodes]);
-
-  const toggle = (slug: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(slug)) next.delete(slug);
-      else next.add(slug);
-      return next;
-    });
-  };
+function TreeBranch({ node, depth }: { node: TopicTreeNode; depth: number }) {
+  const [open, setOpen] = useState(depth === 0);
+  const hasChildren = node.children.length > 0;
+  const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
-    <div className="space-y-1">
-      {nodes.map((node) => {
-        const isOpen = expanded.has(node.slug);
-        return (
-          <div key={node.slug}>
-            <button
-              onClick={() => toggle(node.slug)}
-              className="flex items-center gap-2 w-full px-2 py-1.5 rounded hover:bg-muted/20 transition-colors text-left"
-            >
-              {isOpen ? (
-                <ChevronDown className="h-3.5 w-3.5 text-primary shrink-0" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              )}
-              <span className="text-sm font-medium text-foreground/90">{node.topic}</span>
-              <span className="font-mono-num text-[10px] text-primary shrink-0">
-                {node.solvedCount} solved
-              </span>
-              <span className="font-mono-num text-[9px] text-muted-foreground shrink-0">
-                ({node.children.length} problems)
-              </span>
-            </button>
-            {isOpen && (
-              <div className="ml-5 border-l border-border/40 pl-3 space-y-0.5">
-                {node.children.map((child, i) => (
-                  <div
-                    key={`${child.slug}-${i}`}
-                    className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted/20 rounded transition-colors"
-                  >
-                    <CheckCircle2 className="h-3 w-3 text-primary shrink-0" />
-                    <button
-                      onClick={() =>
-                        window.open(
-                          `https://leetcode.com/problems/${child.slug}/`,
-                          "_blank",
-                          "noopener,noreferrer"
-                        )
-                      }
-                      className="text-foreground/80 hover:text-primary transition-colors truncate flex-1 text-left"
-                      title={child.name}
-                    >
-                      {child.name}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
+    <div>
+      <button
+        onClick={() => hasChildren && setOpen(!open)}
+        className="flex items-center gap-2 w-full px-2 py-1.5 rounded hover:bg-muted/20 transition-colors text-left"
+        style={{ paddingLeft: `${depth * 16 + 8}px` }}
+      >
+        {hasChildren ? (
+          <Chevron className="h-3.5 w-3.5 text-primary shrink-0" />
+        ) : (
+          <span className="w-3.5 shrink-0" />
+        )}
+        <span
+          className={cn(
+            "text-sm",
+            depth === 0 ? "font-semibold text-foreground" : "text-foreground/85",
+            depth >= 2 && "text-xs text-muted-foreground"
+          )}
+        >
+          {node.topic}
+        </span>
+        <span className="font-mono-num text-[10px] text-primary shrink-0">
+          {node.solvedCount > 0 ? `${node.solvedCount}` : "—"}
+        </span>
+        <span className="text-[9px] uppercase tracking-wider text-muted-foreground/70 font-mono shrink-0">
+          {node.status}
+        </span>
+      </button>
+      {hasChildren && open && (
+        <div
+          className="border-l border-border/30 ml-3"
+          style={{ marginLeft: `${depth * 16 + 15}px` }}
+        >
+          {node.children.map((child) => (
+            <TreeBranch key={child.slug} node={child} depth={depth + 1} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

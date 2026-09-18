@@ -4,6 +4,143 @@
 
 import type { LLMContext, LLMResponse, LLMInsight, LLMSuggestion, TopicTreeNode } from "./llm-prompt";
 
+// Topic hierarchy definition — how topics relate to each other conceptually.
+// This is the "knowledge graph" the LLM would build. The stub uses a fixed
+// hierarchy and fills in the user's actual solve counts.
+const TOPIC_HIERARCHY: Array<{
+  topic: string;
+  slug: string;
+  children?: Array<{ topic: string; slug: string; children?: Array<{ topic: string; slug: string }> }>;
+}> = [
+  {
+    topic: "Fundamentals",
+    slug: "fundamentals",
+    children: [
+      { topic: "Array", slug: "array" },
+      { topic: "String", slug: "string" },
+      { topic: "Hash Table", slug: "hash-table" },
+      { topic: "Math", slug: "math" },
+      { topic: "Sorting", slug: "sorting" },
+      { topic: "Matrix", slug: "matrix" },
+      { topic: "Simulation", slug: "simulation" },
+    ],
+  },
+  {
+    topic: "Pointers & Windows",
+    slug: "pointers-windows",
+    children: [
+      { topic: "Two Pointers", slug: "two-pointers" },
+      { topic: "Sliding Window", slug: "sliding-window" },
+      { topic: "Prefix Sum", slug: "prefix-sum" },
+      { topic: "Counting", slug: "counting" },
+    ],
+  },
+  {
+    topic: "Searching",
+    slug: "searching",
+    children: [
+      { topic: "Binary Search", slug: "binary-search" },
+      {
+        topic: "Divide and Conquer",
+        slug: "divide-and-conquer",
+      },
+    ],
+  },
+  {
+    topic: "Trees & Graphs",
+    slug: "trees-graphs",
+    children: [
+      {
+        topic: "Tree",
+        slug: "tree",
+        children: [
+          { topic: "Binary Tree", slug: "binary-tree" },
+          { topic: "Binary Search Tree", slug: "binary-search-tree" },
+          { topic: "Trie", slug: "trie" },
+          { topic: "Segment Tree", slug: "segment-tree" },
+        ],
+      },
+      { topic: "Heap (Priority Queue)", slug: "heap-priority-queue" },
+      {
+        topic: "Graph",
+        slug: "graph",
+        children: [
+          { topic: "Depth-First Search", slug: "depth-first-search" },
+          { topic: "Breadth-First Search", slug: "breadth-first-search" },
+          { topic: "Union Find", slug: "union-find" },
+          { topic: "Topological Sort", slug: "topological-sort" },
+          { topic: "Shortest Path", slug: "shortest-path" },
+        ],
+      },
+      {
+        topic: "Linked List",
+        slug: "linked-list",
+      },
+    ],
+  },
+  {
+    topic: "Advanced",
+    slug: "advanced",
+    children: [
+      { topic: "Dynamic Programming", slug: "dynamic-programming" },
+      { topic: "Backtracking", slug: "backtracking" },
+      { topic: "Greedy", slug: "greedy" },
+      { topic: "Stack", slug: "stack" },
+      { topic: "Monotonic Stack", slug: "monotonic-stack" },
+      { topic: "Queue", slug: "queue" },
+      { topic: "Bit Manipulation", slug: "bit-manipulation" },
+      { topic: "Design", slug: "design" },
+      { topic: "Recursion", slug: "recursion" },
+      { topic: "Game Theory", slug: "game-theory" },
+    ],
+  },
+];
+
+function computeStatus(solved: number): TopicTreeNode["status"] {
+  if (solved >= 50) return "mastered";
+  if (solved >= 20) return "proficient";
+  if (solved >= 5) return "developing";
+  if (solved >= 1) return "weak";
+  return "untouched";
+}
+
+function buildTopicTree(
+  topicBadges: Array<{ slug: string; tagName: string; problemsSolved: number }>
+): TopicTreeNode[] {
+  const solvedMap = new Map<string, number>();
+  for (const t of topicBadges) {
+    solvedMap.set(t.slug, t.problemsSolved);
+  }
+
+  function buildNode(
+    def: { topic: string; slug: string; children?: any[] },
+    depth = 0
+  ): TopicTreeNode {
+    const directSolved = solvedMap.get(def.slug) ?? 0;
+    const children = (def.children ?? []).map((c) => buildNode(c, depth + 1));
+    const childSum = children.reduce((s, c) => s + c.solvedCount, 0);
+    const solvedCount = depth === 0 ? childSum : directSolved;
+    // Parent status = best status among children (mastered > proficient > developing > weak > untouched)
+    const statusOrder = ["mastered", "proficient", "developing", "weak", "untouched"];
+    const status =
+      children.length > 0
+        ? children.reduce((best, c) =>
+            statusOrder.indexOf(c.status) < statusOrder.indexOf(best) ? c.status : best
+          , "untouched" as string)
+        : computeStatus(solvedCount);
+
+    return {
+      topic: def.topic,
+      slug: def.slug,
+      solvedCount,
+      status: status as TopicTreeNode["status"],
+      children,
+    };
+  }
+
+  return TOPIC_HIERARCHY.map((cat) => buildNode(cat));
+}
+
 export function generateStubResponse(ctx: LLMContext): LLMResponse {
   const { profile, suggestions, mastery } = ctx;
   const stats = profile.stats;
@@ -13,7 +150,6 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
 
   // --- Generate insights from real data ---
 
-  // Strength: high solve count
   if (stats.total >= 100) {
     insights.push({
       type: "strength",
@@ -22,7 +158,6 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
     });
   }
 
-  // Weakness: hard problem deficit
   if (stats.hard < 10 && stats.total > 50) {
     insights.push({
       type: "weakness",
@@ -31,14 +166,12 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
     });
   }
 
-  // Observation: difficulty distribution
   insights.push({
     type: "observation",
     category: "difficulty-distribution",
     text: `Your split is ${stats.easy}E/${stats.medium}M/${stats.hard}H — medium-heavy with easy foundation. Typical for someone past the beginner phase but not yet contest-ready.`,
   });
 
-  // Strength: topic depth
   const strongestTopic = profile.topicBadges[0];
   if (strongestTopic && strongestTopic.problemsSolved >= 30) {
     insights.push({
@@ -48,7 +181,6 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
     });
   }
 
-  // Weakness: blind spots
   if (mastery) {
     const blindCount = mastery.topics.filter((t) => t.solved === 0 && t.total >= 20).length;
     if (blindCount > 0) {
@@ -60,7 +192,6 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
     }
   }
 
-  // Observation: ranking
   if (profile.ranking && profile.ranking > 1_000_000) {
     insights.push({
       type: "observation",
@@ -69,7 +200,6 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
     });
   }
 
-  // Recommendation: streak
   insights.push({
     type: "recommendation",
     category: "consistency",
@@ -78,16 +208,8 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
       : `Your streak is broken. Solve 1 easy problem today to restart momentum.`,
   });
 
-  // --- Generate suggestions from algorithm data ---
-  // Pick problems NOT in the algorithm's top suggestions (to complement)
+  // --- Generate suggestions ---
   if (suggestions) {
-    const algoSlugs = new Set<string>([
-      ...suggestions.stayInLane.map((s) => s.slug),
-      ...suggestions.fillGap.map((s) => s.slug),
-      ...suggestions.stretch.map((s) => s.slug),
-    ]);
-
-    // Use fillGap + stretch problems as a base but with LLM-style reasons
     const candidates = [
       ...suggestions.fillGap.slice(0, 3),
       ...suggestions.stretch.slice(0, 2),
@@ -100,7 +222,7 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
         frontendId: s.frontendId,
         title: s.title,
         difficulty: s.difficulty,
-        reason: generateLLMReason(s, profile),
+        reason: generateLLMReason(s),
         priority: s.score >= 80 ? "high" : s.score >= 60 ? "medium" : "low",
         topicTags: s.topicTags,
         url: s.url,
@@ -145,13 +267,16 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
   // --- Summary ---
   const summary = `You've solved ${stats.total} problems across ${profile.topicBadges.length} topics with strong depth in ${strongestTopic?.tagName ?? "fundamentals"}. Your main gap is hard problems (${stats.hard} solved) and several untouched topics. Focus on adding 1 hard/week and filling blind spots to round out your skills.`;
 
+  // --- Topic tree (hierarchical, from user's actual data) ---
+  const topicTree = buildTopicTree(profile.topicBadges);
+
   return {
     summary,
     insights,
     suggestions: suggestionsOut,
     recommendations: { doNext, avoid, focus },
     studyPlan: { thisWeek, thisMonth },
-    topicTree: [],
+    topicTree,
     generatedAt: new Date().toISOString(),
     source: "stub",
     _context: {
@@ -165,7 +290,7 @@ export function generateStubResponse(ctx: LLMContext): LLMResponse {
   };
 }
 
-function generateLLMReason(s: { score: number; topicTags: { name: string }[]; difficulty: string; rationale: string }, profile: { stats: { easy: number; medium: number; hard: number } }): string {
+function generateLLMReason(s: { score: number; topicTags: { name: string }[]; difficulty: string; rationale: string }): string {
   const primaryTopic = s.topicTags[0]?.name ?? "this topic";
   const diff = s.difficulty.toLowerCase();
 

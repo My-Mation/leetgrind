@@ -38,7 +38,8 @@ export interface TopicTreeNode {
   topic: string;
   slug: string;
   solvedCount: number;
-  children: { name: string; slug: string; solved: boolean }[];
+  status: "mastered" | "proficient" | "developing" | "weak" | "untouched";
+  children: TopicTreeNode[];
 }
 export interface LLMResponse {
   summary: string;
@@ -158,17 +159,55 @@ Analyze this data and return a JSON object with this EXACT structure:
   "studyPlan": {
     "thisWeek": ["goal for this week 1", "goal for this week 2"],
     "thisMonth": ["goal for this month 1", "goal for this month 2"]
-  }
+  },
+  "topicTree": [
+    {
+      "topic": "Category Name (e.g. Fundamentals, Trees & Graphs, Advanced)",
+      "slug": "category-slug",
+      "solvedCount": 0,
+      "status": "mastered" | "proficient" | "developing" | "weak" | "untouched",
+      "children": [
+        {
+          "topic": "Sub-topic (e.g. Array, Two Pointers, Sliding Window)",
+          "slug": "sub-topic-slug",
+          "solvedCount": 67,
+          "status": "mastered",
+          "children": [
+            {
+              "topic": "Nested sub-topic (e.g. Binary Search Tree under Tree)",
+              "slug": "nested-slug",
+              "solvedCount": 0,
+              "status": "untouched",
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
 \`\`\`
 
-## GUIDELINES
+## TOPIC TREE GUIDELINES
 
-1. **Be specific** — reference the user's actual numbers (e.g. "you've solved 67 array problems but only 3 hard problems")
+The topicTree is a HIERARCHY OF TOPICS (not individual problems). This is your unique value-add — Leetcode itself doesn't offer this. Organize the user's topics into a meaningful conceptual tree:
+
+1. **Group related topics** into categories (e.g. Fundamentals, Pointers & Windows, Searching, Trees & Graphs, Advanced)
+2. **Nest sub-topics** under their parent concept (e.g. Two Pointers + Sliding Window under "Pointers"; Binary Tree + BST + Trie under "Tree"; DFS + BFS + Union Find under "Graph")
+3. **Use the user's actual solved counts** for each topic (from the topic coverage data above)
+4. **Compute status** for each node: "mastered" (50+ solved), "proficient" (20-49), "developing" (5-19), "weak" (1-4), "untouched" (0)
+5. **Parent node solvedCount** = sum of children's solvedCounts
+6. **Parent node status** = best status among children (or "untouched" if all children are untouched)
+7. **Show connections** — the tree structure itself shows which topics build on which (prerequisite relationships)
+8. **Don't list individual problems** — only topic names + solved counts + status
+
+## GENERAL GUIDELINES
+
+1. **Be specific** — reference the user's actual numbers
 2. **Be actionable** — every insight should have a clear next step
-3. **Suggest 5-8 problems** — pick problems that complement the algorithm's suggestions, not duplicate them. Prioritize blind spots and under-developed topics.
+3. **Suggest 5-8 problems** — pick problems that complement the algorithm's suggestions, not duplicate them
 4. **Don't repeat** the algorithm-suggested problems unless you have a strong reason
-5. **Difficulty balance** — if the user has solved few hards, suggest 1-2 hards. If they've neglected a topic, suggest problems there.
+5. **Difficulty balance** — if the user has solved few hards, suggest 1-2 hards
 6. **Study plan** — make it realistic given their solve rate (e.g. 2/day)
 7. **Return ONLY the JSON** — no markdown, no explanation, just the JSON object
 

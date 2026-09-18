@@ -10,7 +10,7 @@ import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { fetchMatchedUser, fetchRecentSubmissions } from "@/lib/leetcode";
 import { generateSuggestions, parseProblem } from "@/lib/suggestions";
-import { buildSystemPrompt, type LLMContext, type TopicTreeNode } from "@/lib/llm-prompt";
+import { buildSystemPrompt, type LLMContext } from "@/lib/llm-prompt";
 import { generateStubResponse } from "@/lib/llm-stub";
 
 export const runtime = "nodejs";
@@ -137,9 +137,6 @@ export async function GET(req: NextRequest) {
   // Check if LLM API key is configured
   const hasLLM = !!process.env.LLM_API_KEY && !!process.env.LLM_API_URL;
 
-  // Build topic tree from solved markers + topic tags
-  const topicTree = await buildTopicTree(user.id, user.topicStats);
-
   let response;
   if (hasLLM) {
     // TODO: call real LLM with systemPrompt
@@ -147,8 +144,6 @@ export async function GET(req: NextRequest) {
   } else {
     response = generateStubResponse(ctx);
   }
-  // Merge topic tree into response
-  response.topicTree = topicTree;
 
   // Log the LLM call
   await db.syncLog.create({
@@ -173,64 +168,4 @@ export async function GET(req: NextRequest) {
   });
 }
 
-// Build a topic tree: topics → solved problems within each topic
-async function buildTopicTree(
-  userSyncId: string,
-  topicStats: Array<{ topicSlug: string; topicName: string; solvedCount: number }>
-): Promise<TopicTreeNode[]> {
-  const { db } = await import("@/lib/db");
-  // Get all solved markers for this user
-  const markers = await db.solvedMarker.findMany({
-    where: { userSyncId },
-    select: { problemSlug: true, source: true },
-  });
-  const slugs = markers.map((m) => m.problemSlug).filter((s) => !s.startsWith("_fid_"));
-  if (slugs.length === 0) return [];
 
-  // Fetch problems with their topic tags
-  const problems = await db.problem.findMany({
-    where: { titleSlug: { in: slugs } },
-    select: { titleSlug: true, title: true, topicTagsJson: true },
-  });
-  const slugToProblem = new Map(problems.map((p) => [p.titleSlug, p]));
-
-  // Group solved problems by topic
-  const topicToChildren = new Map<string, { name: string; slug: string; solved: boolean }[]>();
-  for (const marker of markers) {
-    const p = slugToProblem.get(marker.problemSlug);
-    if (!p) continue;
-    let tags: { name: string; slug: string }[] = [];
-    try {
-      tags = JSON.parse(p.topicTagsJson || "[]");
-    } catch {}
-    for (const tag of tags) {
-      const list = topicToChildren.get(tag.slug) ?? [];
-      list.push({ name: p.title, slug: p.titleSlug, solved: true });
-      topicToChildren.set(tag.slug, list);
-    }
-  }
-
-  // Build tree nodes from topicStats (sorted by solvedCount desc)
-  const tree: TopicTreeNode[] = topicStats
-    .filter((t) => t.solvedCount > 0)
-    .sort((a, b) => b.solvedCount - a.solvedCount)
-    .map((t) => {
-      const children = topicToChildren.get(t.topicSlug) ?? [];
-      // Dedupe children by slug
-      const seen = new Set<string>();
-      const unique = children.filter((c) => {
-        if (seen.has(c.slug)) return false;
-        seen.add(c.slug);
-        return true;
-      });
-      return {
-        topic: t.topicName,
-        slug: t.topicSlug,
-        solvedCount: t.solvedCount,
-        children: unique.slice(0, 50), // cap at 50 per topic
-      };
-    })
-    .filter((t) => t.children.length > 0); // only show topics with actual problems
-
-  return tree;
-}
