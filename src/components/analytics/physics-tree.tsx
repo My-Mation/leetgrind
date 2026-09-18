@@ -94,10 +94,10 @@ function flattenTree(
     const id = `${node.slug}-${level}-${index}`;
     let x: number, y: number;
     if (level === 0) {
-      const angle = ((index + 0.5) / roots) * Math.PI - Math.PI / 2;
-      const radius = Math.min(width, height) * 0.28;
-      x = cx + Math.cos(angle) * radius;
-      y = cy + Math.sin(angle) * radius * 0.5;
+      // Spread roots horizontally across full width with slight vertical scatter
+      const spread = 0.85; // use 85% of width
+      x = cx + ((index + 0.5) / roots - 0.5) * width * spread;
+      y = cy + (Math.random() - 0.5) * height * 0.3;
     } else {
       x = cx + (Math.random() - 0.5) * 150;
       y = cy + (Math.random() - 0.5) * 100;
@@ -209,7 +209,7 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
           const dy = b.y - a.y;
           const distSq = dx * dx + dy * dy;
           const dist = Math.max(5, Math.sqrt(distSq));
-          const force = 3000 / (distSq + 100);
+          const force = 6000 / (distSq + 100);
           const fx = (dx / dist) * force;
           const fy = (dy / dist) * force;
           a.vx -= fx;
@@ -228,7 +228,7 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
-        const restLen = link.cross ? 90 + Math.max(a.level, b.level) * 15 : 50 + Math.max(a.level, b.level) * 20;
+        const restLen = link.cross ? 110 + Math.max(a.level, b.level) * 15 : 75 + Math.max(a.level, b.level) * 30;
         const k = link.cross ? 0.008 : 0.03;
         const force = (dist - restLen) * k;
         const fx = (dx / dist) * force;
@@ -239,10 +239,10 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
         b.vy -= fy;
       }
 
-      // 3. Stronger gravity toward center
+      // 3. Weaker gravity toward center — let nodes spread horizontally
       for (const n of ns) {
-        n.vx += (cx - n.x) * 0.008;
-        n.vy += (cy - n.y) * 0.008;
+        n.vx += (cx - n.x) * 0.003;
+        n.vy += (cy - n.y) * 0.005;
       }
 
       // 4. Constant drift — never fully still
@@ -254,8 +254,8 @@ export function PhysicsTree({ nodes: tree }: { nodes: TopicTreeNode[] }) {
       // 5. Update positions + damping
       for (const n of ns) {
         if (n.isDragging) continue;
-        n.vx *= 0.88;
-        n.vy *= 0.88;
+        n.vx *= 0.85;
+        n.vy *= 0.85;
         n.x += n.vx;
         n.y += n.vy;
         const r = NODE_RADIUS[n.level] ?? 12;

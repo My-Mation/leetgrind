@@ -775,3 +775,26 @@ Stage Summary:
 - Visual uniqueness: mastered nodes get dashed halo ring, weak nodes get dashed border, proficient nodes get thicker border, different opacity per level creates depth
 - Box height reduced to 380px (was 480px, 21% shorter)
 - Text uses primary-foreground for readability on solid primary fill
+
+---
+Task ID: 22
+Agent: main (Z.ai Code)
+Task: Spread physics tree nodes horizontally instead of square formation
+
+Work Log:
+- User reported nodes were in a "square like shape formation" and wanted them spread horizontally to use the space.
+- Root cause: gravity was too strong (0.008 in both x and y), pulling everything into a compact center cluster. Initial positions were in a small arc.
+- Fixed by:
+  1. Root initial positions: changed from semi-circle arc to full horizontal spread across 85% of width. Formula: `x = cx + ((index+0.5)/roots - 0.5) * width * 0.85` — roots now start spread across the full width.
+  2. Repulsion increased: 6000 (was 3000) — nodes push apart 2× harder, spreading wider.
+  3. Gravity weakened: horizontal 0.003 (was 0.008, 2.7× weaker), vertical 0.005 — asymmetric gravity keeps nodes vertically contained while letting them spread horizontally.
+  4. Spring rest length increased: parent-child 75+level*30 (was 50+level*20), cross-links 110+level*15 (was 90+level*15) — children sit further from parents, spreading the tree wider.
+  5. Damping reduced: 0.85 (was 0.88) — nodes move more before settling, allowing wider spread.
+- Verified: nodes now span x=128 to x=1018 (890px spread out of 1190px viewBox width = 75% width utilization). Previously nodes were in a compact square cluster ~400-500px wide.
+- Lint clean
+
+Stage Summary:
+- Nodes spread horizontally using 75% of available width (was a compact square cluster)
+- Root nodes start spread across full width instead of a small arc
+- Weaker gravity + stronger repulsion = wider horizontal spread
+- Asymmetric gravity (weaker horizontal, slightly stronger vertical) keeps tree vertically contained while spreading horizontally
