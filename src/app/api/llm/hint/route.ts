@@ -126,12 +126,65 @@ export async function GET(req: NextRequest) {
 //   2. Build a system prompt explaining the algorithm's view of the user's
 //      coverage (which topics they've solved, prereq state, etc.)
 //   3. Stream the LLM response back as NDJSON
-export async function POST() {
-  return Response.json(
-    {
-      error: "LLM generation not yet enabled. Wire up an LLM API key and implement POST.",
-      stub: true,
-    },
-    { status: 501 }
-  );
+ 
+export async function POST(req: NextRequest) {
+  let body: {
+    slug?: string;
+    attempt?: string;
+    depth?: "summary" | "hint" | "solution";
+  } = {};
+
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const slug = (body.slug ?? "").trim();
+  if (!slug) return Response.json({ error: "slug required" }, { status: 400 });
+
+  const problem = await db.problem.findUnique({ where: { id: slug } });
+  if (!problem) return Response.json({ error: "Problem not found in cache" }, { status: 404 });
+
+  const topicTags: { name: string; slug: string }[] = JSON.parse(problem.topicTagsJson || "[]");
+  const depth = body.depth || "hint";
+
+  const prompt = `Problem: ${problem.title} (${problem.difficulty})
+Topics: ${topicTags.map((t) => t.name).join(", ")}
+Statement:
+${(problem.content || "").replace(/<[^>]+>/g, " ").slice(0, 1500)}
+
+${body.attempt ? `User's current code attempt:\n${body.attempt}\n` : ""}
+
+Task: Provide guidance for this problem at depth level "${depth}".
+- If depth is "summary": Explain the core problem concept and intuitive goal in 2-3 sentences.
+- If depth is "hint": Give 3 progressive conceptual hints without giving away the full code. Mention common edge cases.
+- If depth is "solution": Provide high-level algorithmic steps, optimal time/space complexity, and a concise code template in Python or TypeScript.
+
+Return clean, structured markdown.`;
+
+  try {
+    const { createChatCompletion } = await import("@/lib/ai-client");
+    const aiResult = await createChatCompletion([
+      {
+        role: "system",
+        content: "You are an expert algorithms mentor helping a developer solve LeetCode problems without spoiling the solution prematurely.",
+      },
+      { role: "user", content: prompt },
+    ], { max_tokens: 3000, temperature: 0.6 });
+
+    return Response.json({
+      slug,
+      depth,
+      aiGenerated: true,
+      content: aiResult.content,
+      reasoning: aiResult.reasoning,
+      model: aiResult.model,
+    });
+  } catch (e: any) {
+    return Response.json(
+      { error: `AI generation error: ${e?.message ?? "unknown"}` },
+      { status: 500 }
+    );
+  }
 }

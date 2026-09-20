@@ -30,6 +30,63 @@ export async function GET(req: NextRequest) {
   });
   if (!user) return Response.json({ error: "not synced" }, { status: 404 });
 
+  // Auto-backfill topic stats from solved problems if user has none
+  let userTopicStats = user.topicStats;
+  if (userTopicStats.length === 0) {
+    const pastedIds: number[] = JSON.parse(user.pastedSolvedJson || "[]");
+    const markers = await db.solvedMarker.findMany({
+      where: { userSyncId: user.id },
+      select: { problemSlug: true },
+    });
+    const slugs = markers.map((m) => m.problemSlug).filter((s) => !s.startsWith("_fid_"));
+
+    if (pastedIds.length > 0 || slugs.length > 0) {
+      const solvedProblems = await db.problem.findMany({
+        where: {
+          OR: [
+            ...(pastedIds.length > 0 ? [{ frontendId: { in: pastedIds } }] : []),
+            ...(slugs.length > 0 ? [{ titleSlug: { in: slugs } }] : []),
+          ],
+        },
+        select: { topicTagsJson: true },
+      });
+
+      const topicCounts = new Map<string, { count: number; name: string }>();
+      for (const p of solvedProblems) {
+        try {
+          const tags = JSON.parse(p.topicTagsJson || "[]");
+          if (Array.isArray(tags)) {
+            for (const tag of tags) {
+              const slug = tag.slug || tag.tagSlug;
+              const name = tag.name || tag.tagName || slug;
+              if (slug) {
+                const cur = topicCounts.get(slug) || { count: 0, name };
+                cur.count += 1;
+                topicCounts.set(slug, cur);
+              }
+            }
+          }
+        } catch {}
+      }
+
+      if (topicCounts.size > 0) {
+        await db.topicStat.createMany({
+          data: Array.from(topicCounts.entries()).map(([slug, { count, name }]) => ({
+            userSyncId: user.id,
+            topicSlug: slug,
+            topicName: name,
+            solvedCount: count,
+          })),
+          skipDuplicates: true,
+        });
+
+        userTopicStats = await db.topicStat.findMany({
+          where: { userSyncId: user.id },
+        });
+      }
+    }
+  }
+
   // Get total problem count per topic (from cached Topic table)
   const topics = await db.topic.findMany({
     where: { problemCount: { gt: 0 } },
@@ -37,7 +94,7 @@ export async function GET(req: NextRequest) {
 
   const topicsWithMastery = topics
     .map((t) => {
-      const stat = user.topicStats.find((s) => s.topicSlug === t.slug);
+      const stat = userTopicStats.find((s) => s.topicSlug === t.slug);
       const solved = stat?.solvedCount ?? 0;
       const total = t.problemCount;
       const masteryNeeded = Math.ceil(total * MASTERY_PCT);

@@ -272,7 +272,7 @@ function NameStep({ name, setName }: any) {
       <Input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && name.trim() && document.querySelector("[data-next-btn]")?.click()}
+        onKeyDown={(e) => e.key === "Enter" && name.trim() && (document.querySelector("[data-next-btn]") as HTMLElement)?.click()}
         placeholder="Your name"
         className="font-mono-num bg-card/60"
         autoFocus

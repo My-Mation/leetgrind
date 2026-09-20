@@ -9,7 +9,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -47,6 +47,8 @@ model Topic {
 
 model UserSync {
   id               String    @id @default(cuid())
+  supabaseId       String?   @unique // Supabase Auth UUID
+  email            String?
   username         String    @unique
   lastSyncedAt     DateTime?
   totalSolved      Int       @default(0)
@@ -62,6 +64,7 @@ model UserSync {
   submissionCalendarJson String @default("{}") // official Leetcode epoch-ts -> submission-count map
   contestRankingJson String  @default("{}") // userContestRanking response (or null if never competed)
   contestHistoryJson String @default("[]") // userContestRankingHistory response
+  languageStatsJson String   @default("[]") // LeetCode language breakdown array [{languageName, problemsSolved}]
   profileJson      String?   // raw cached matchedUser response (for debugging)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -108,6 +111,12 @@ model SolvedMarker {
   problemSlug       String   // plain slug, no FK (preserves history even if Problem removed)
   problemFrontendId Int?
   source            String   // RECENT | PASTED | EXTENSION
+  language          String?  // python3, cpp, java, rust, etc.
+  runtime           String?  // e.g. "45 ms"
+  memory            String?  // e.g. "17.4 MB"
+  runtimePercentile Float?
+  memoryPercentile  Float?
+  code              String?  // solution source code (if captured)
   solvedAt          DateTime
   userSync          UserSync @relation(fields: [userSyncId], references: [id], onDelete: Cascade)
 

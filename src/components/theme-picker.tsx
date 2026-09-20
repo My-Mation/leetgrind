@@ -31,7 +31,7 @@ export function ThemePicker({ compact = false }: { compact?: boolean }) {
       <SelectTrigger
         className={
           compact
-            ? "h-8 w-[150px] sm:w-[180px] font-mono-num text-xs gap-1.5 bg-card/60"
+            ? "h-7 w-[130px] sm:w-[160px] font-mono-num text-xs py-0 px-2.5 gap-1.5 bg-card/60 border-border/80"
             : "h-9 w-full font-mono-num text-xs gap-1.5 bg-card/60"
         }
         aria-label="theme picker"

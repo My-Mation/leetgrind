@@ -1,27 +1,50 @@
-// GET /api/solved-history?username=...&page=1&pageSize=50&source=...
-// Returns paginated list of all SolvedMarkers for a user with problem metadata.
-// Filter by source: RECENT | PASTED | EXTENSION.
+// GET /api/solved-history?username=...&page=1&pageSize=50&source=...&language=...
+// Returns paginated list of all SolvedMarkers for a user with problem metadata,
+// languages, runtime, memory, code, and language distribution.
 
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { verifySupabaseToken } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const username = req.nextUrl.searchParams.get("username") ?? "";
+  let username = req.nextUrl.searchParams.get("username") ?? "";
   const source = req.nextUrl.searchParams.get("source") ?? "";
+  const language = req.nextUrl.searchParams.get("language") ?? "";
   const page = Math.max(1, parseInt(req.nextUrl.searchParams.get("page") || "1", 10));
   const pageSize = Math.min(200, Math.max(10, parseInt(req.nextUrl.searchParams.get("pageSize") || "50", 10)));
 
-  if (!username) return Response.json({ error: "username required" }, { status: 400 });
+  // Check auth token
+  const authHeader = req.headers.get("authorization");
+  let token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+  if (!token) token = req.cookies.get("sb_access_token")?.value || null;
 
-  const user = await db.userSync.findUnique({ where: { username } });
-  if (!user) return Response.json({ error: "not synced" }, { status: 404 });
+  let user: any = null;
+  if (token) {
+    const authUser = await verifySupabaseToken(token);
+    if (authUser) {
+      user = await db.userSync.findFirst({
+        where: {
+          OR: [
+            { supabaseId: authUser.id },
+            ...(authUser.email ? [{ email: authUser.email }] : []),
+          ],
+        },
+      });
+      if (user && !username) username = user.username;
+    }
+  }
+
+  if (!user && username) {
+    user = await db.userSync.findUnique({ where: { username } });
+  }
+
+  if (!user) return Response.json({ error: "not synced or unauthorized" }, { status: 404 });
 
   const where: any = { userSyncId: user.id };
   if (source && ["RECENT", "PASTED", "PASTE", "EXTENSION"].includes(source)) {
-    // Normalize PASTE → PASTED, and OR with both for backward-compat
     if (source === "PASTED" || source === "PASTE") {
       where.OR = [{ source: "PASTED" }, { source: "PASTE" }];
     } else {
@@ -29,13 +52,21 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const [total, markers] = await Promise.all([
+  if (language) {
+    where.language = language;
+  }
+
+  const [total, markers, allUserMarkers] = await Promise.all([
     db.solvedMarker.count({ where }),
     db.solvedMarker.findMany({
       where,
       orderBy: { solvedAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
+    }),
+    db.solvedMarker.findMany({
+      where: { userSyncId: user.id },
+      select: { language: true, source: true },
     }),
   ]);
 
@@ -61,21 +92,39 @@ export async function GET(req: NextRequest) {
       frontendId: m.problemFrontendId ?? p?.frontendId ?? null,
       title: p?.title ?? null,
       difficulty: p?.difficulty ?? null,
+      language: m.language ?? null,
+      runtime: m.runtime ?? null,
+      memory: m.memory ?? null,
+      runtimePercentile: m.runtimePercentile ?? null,
+      memoryPercentile: m.memoryPercentile ?? null,
+      code: m.code ?? null,
       topicTags,
       acRate: p?.acRate ?? null,
-      // Normalize PASTE → PASTED for consistent display
       source: m.source === "PASTE" ? "PASTED" : (m.source as "RECENT" | "PASTED" | "EXTENSION"),
       solvedAt: m.solvedAt.toISOString(),
       url: `https://leetcode.com/problems/${m.problemSlug}/`,
     };
   });
 
-  // Source breakdown (normalize PASTE → PASTED for backward compat)
+  // Source breakdown
   const bySource = {
-    RECENT: await db.solvedMarker.count({ where: { userSyncId: user.id, source: "RECENT" } }),
-    PASTED: await db.solvedMarker.count({ where: { userSyncId: user.id, OR: [{ source: "PASTED" }, { source: "PASTE" }] } }),
-    EXTENSION: await db.solvedMarker.count({ where: { userSyncId: user.id, source: "EXTENSION" } }),
+    RECENT: allUserMarkers.filter((m) => m.source === "RECENT").length,
+    PASTED: allUserMarkers.filter((m) => m.source === "PASTED" || m.source === "PASTE").length,
+    EXTENSION: allUserMarkers.filter((m) => m.source === "EXTENSION").length,
   };
+
+  // Language breakdown
+  const byLanguage: Record<string, number> = {};
+  for (const m of allUserMarkers) {
+    if (m.language) {
+      byLanguage[m.language] = (byLanguage[m.language] || 0) + 1;
+    }
+  }
+
+  let officialLanguageStats: Array<{ languageName: string; problemsSolved: number }> = [];
+  try {
+    officialLanguageStats = JSON.parse(user.languageStatsJson || "[]");
+  } catch {}
 
   return Response.json({
     username,
@@ -85,5 +134,7 @@ export async function GET(req: NextRequest) {
     pageSize,
     pageCount: Math.ceil(total / pageSize),
     bySource,
+    byLanguage,
+    officialLanguageStats,
   });
 }

@@ -35,7 +35,7 @@ export function ProblemHintDialog({
             {title}
           </DialogTitle>
           <DialogDescription className="font-mono-num text-xs">
-            problem descriptor · stub mode (real LLM not wired)
+            problem descriptor & algorithmic hints
           </DialogDescription>
         </DialogHeader>
 
@@ -56,13 +56,6 @@ export function ProblemHintDialog({
 
         {hint.data && (
           <div className="space-y-4 text-sm">
-            {/* Stub badge */}
-            <div className="flex items-center gap-2 text-[10px] font-mono-num text-[var(--muted-foreground)] bg-[var(--muted-foreground)]/10 border border-[var(--muted-foreground)]/30 rounded px-2 py-1.5">
-              <AlertTriangle className="h-3 w-3" />
-              stub output — not AI-generated yet. When an LLM API key is wired
-              up (POST /api/llm/hint), this same UI will show real generated hints.
-            </div>
-
             {/* Summary */}
             <div>
               <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 font-mono-num">

@@ -262,6 +262,8 @@ export function useIngest() {
       qc.invalidateQueries({ queryKey: ["profile", vars.username] });
       qc.invalidateQueries({ queryKey: ["suggestions", vars.username] });
       qc.invalidateQueries({ queryKey: ["problems"] });
+      qc.invalidateQueries({ queryKey: ["mastery", vars.username] });
+      qc.invalidateQueries({ queryKey: ["solved-history", vars.username] });
     },
   });
 }
@@ -323,17 +325,132 @@ export interface LLMResponse {
   _debug?: { systemPromptLength: number; systemPromptPreview: string; hasLLMConfigured: boolean };
 }
 
-export function useLLMInsights(username: string | undefined) {
+export interface LLMRecommendedTopic {
+  slug: string;
+  name: string;
+  reason: string;
+}
+
+export interface LLMNextTopicsResp {
+  aiGenerated: boolean;
+  topics: LLMRecommendedTopic[];
+  source: string;
+  model?: string;
+  durationMs: number;
+}
+
+export function clearAICoachCache(username: string) {
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.removeItem(`leetgrid_ai_cache_${username}`);
+      localStorage.removeItem(`leetgrid_ai_next_topics_cache_${username}`);
+    } catch {}
+  }
+}
+
+export function useLLMNextTopics(username: string | undefined, totalSolved?: number) {
   return useQuery({
-    queryKey: ["llm-insights", username],
+    queryKey: ["llm-next-topics", username, totalSolved],
     queryFn: async () => {
       if (!username) throw new Error("no username");
-      const r = await fetch(`/api/llm/insights?username=${encodeURIComponent(username)}`);
-      if (!r.ok) throw new Error("llm insights fetch failed");
-      return (await r.json()) as LLMResponse;
+
+      const cacheKey = `leetgrid_ai_next_topics_cache_${username}`;
+      if (typeof window !== "undefined") {
+        try {
+          const cachedRaw = localStorage.getItem(cacheKey);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (
+              cached &&
+              cached.data &&
+              typeof cached.totalSolved === "number" &&
+              (totalSolved == null || totalSolved <= cached.totalSolved)
+            ) {
+              return cached.data as LLMNextTopicsResp;
+            }
+          }
+        } catch {}
+      }
+
+      const r = await fetch("/api/llm/next-topics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username }),
+      });
+      if (!r.ok) throw new Error("llm next-topics fetch failed");
+      const data = (await r.json()) as LLMNextTopicsResp;
+
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(
+            cacheKey,
+            JSON.stringify({
+              username,
+              totalSolved: totalSolved ?? 0,
+              savedAt: new Date().toISOString(),
+              data,
+            })
+          );
+        } catch {}
+      }
+
+      return data;
     },
     enabled: !!username,
-    staleTime: 0, // always refetch when the AI tab is visited
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 60 * 24,
+  });
+}
+
+export function useLLMInsights(username: string | undefined, totalSolved?: number) {
+  return useQuery({
+    queryKey: ["llm-insights", username, totalSolved],
+    queryFn: async () => {
+      if (!username) throw new Error("no username");
+
+      const cacheKey = `leetgrid_ai_cache_${username}`;
+      if (typeof window !== "undefined") {
+        try {
+          const cachedRaw = localStorage.getItem(cacheKey);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            // If cached response exists and totalSolved has not increased:
+            // return cached data directly from device storage without prompt re-generation
+            if (
+              cached &&
+              cached.data &&
+              typeof cached.totalSolved === "number" &&
+              (totalSolved == null || totalSolved <= cached.totalSolved)
+            ) {
+              return cached.data as LLMResponse;
+            }
+          }
+        } catch {}
+      }
+
+      const r = await fetch(`/api/llm/insights?username=${encodeURIComponent(username)}`);
+      if (!r.ok) throw new Error("llm insights fetch failed");
+      const data = (await r.json()) as LLMResponse;
+
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(
+            cacheKey,
+            JSON.stringify({
+              username,
+              totalSolved: totalSolved ?? data._context?.totalSolved ?? 0,
+              savedAt: new Date().toISOString(),
+              data,
+            })
+          );
+        } catch {}
+      }
+
+      return data;
+    },
+    enabled: !!username,
+    staleTime: Infinity, // never re-request simply on tab switch
+    gcTime: 1000 * 60 * 60 * 24, // keep in query memory for 24h
   });
 }
 
@@ -357,6 +474,7 @@ export function useLLMUpdate() {
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["llm-insights", vars.username] });
+      qc.invalidateQueries({ queryKey: ["llm-next-topics", vars.username] });
     },
   });
 }
@@ -591,6 +709,12 @@ export interface SolvedHistoryItem {
   topicTags: { name: string; slug: string }[];
   acRate: number | null;
   source: "RECENT" | "PASTED" | "EXTENSION";
+  language?: string | null;
+  runtime?: string | null;
+  memory?: string | null;
+  runtimePercentile?: number | null;
+  memoryPercentile?: number | null;
+  code?: string | null;
   solvedAt: string;
   url: string;
 }
@@ -602,6 +726,8 @@ export interface SolvedHistoryResp {
   pageSize: number;
   pageCount: number;
   bySource: { RECENT: number; PASTED: number; EXTENSION: number };
+  byLanguage?: Record<string, number>;
+  officialLanguageStats?: Array<{ languageName: string; problemsSolved: number }>;
 }
 
 export function useSolvedHistory(

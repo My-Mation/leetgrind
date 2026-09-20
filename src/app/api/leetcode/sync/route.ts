@@ -135,9 +135,9 @@ export async function POST(req: NextRequest) {
     // single topicBadges list. Leetcode returns tagSlug (not slug) so we map.
     const tpc = matched.tagProblemCounts ?? {};
     const topicBadges = [
-      ...(tpc.advanced ?? []).map((t) => ({ ...t, slug: t.tagSlug, tagName: t.tagName, problemsSolved: t.problemsSolved ?? 0, level: "advanced" as const })),
-      ...(tpc.intermediate ?? []).map((t) => ({ ...t, slug: t.tagSlug, tagName: t.tagName, problemsSolved: t.problemsSolved ?? 0, level: "intermediate" as const })),
-      ...(tpc.fundamental ?? []).map((t) => ({ ...t, slug: t.tagSlug, tagName: t.tagName, problemsSolved: t.problemsSolved ?? 0, level: "fundamental" as const })),
+      ...(tpc.advanced ?? []).map((t: any) => ({ ...t, slug: t.tagSlug || t.slug, tagName: t.tagName, problemsSolved: t.problemsSolved ?? 0, level: "advanced" as const })),
+      ...(tpc.intermediate ?? []).map((t: any) => ({ ...t, slug: t.tagSlug || t.slug, tagName: t.tagName, problemsSolved: t.problemsSolved ?? 0, level: "intermediate" as const })),
+      ...(tpc.fundamental ?? []).map((t: any) => ({ ...t, slug: t.tagSlug || t.slug, tagName: t.tagName, problemsSolved: t.problemsSolved ?? 0, level: "fundamental" as const })),
     ];
 
     // Replace topic stats

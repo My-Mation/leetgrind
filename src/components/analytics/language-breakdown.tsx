@@ -2,13 +2,9 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Code2 } from "lucide-react";
-import { useProfile } from "@/lib/api";
+import { useProfile, useSolvedHistory } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
 import { useMemo } from "react";
-
-// Language breakdown — aggregates the `lang` field from recent submissions.
-// Note: for users with privacy settings hiding recent submissions, this will
-// show 0 entries. The UI is ready for when submissions are public.
 
 const LANG_DISPLAY: Record<string, string> = {
   cpp: "C++",
@@ -37,21 +33,48 @@ const LANG_DISPLAY: Record<string, string> = {
 export function LanguageBreakdown() {
   const username = useAppStore((s) => s.username);
   const profile = useProfile(username || undefined, !!username);
+  const solvedHistory = useSolvedHistory(username || undefined);
 
   const langs = useMemo(() => {
+    // 1. Primary: Official language stats synced from extension/LeetCode profile
+    if (solvedHistory.data?.officialLanguageStats && solvedHistory.data.officialLanguageStats.length > 0) {
+      return solvedHistory.data.officialLanguageStats
+        .map((l) => ({
+          lang: l.languageName.toLowerCase(),
+          display: l.languageName,
+          count: l.problemsSolved,
+        }))
+        .sort((a, b) => b.count - a.count);
+    }
+
+    // 2. Secondary: Aggregate byLanguage from solved markers
+    if (solvedHistory.data?.byLanguage && Object.keys(solvedHistory.data.byLanguage).length > 0) {
+      return Object.entries(solvedHistory.data.byLanguage)
+        .map(([lang, count]) => ({
+          lang: lang.toLowerCase(),
+          display: LANG_DISPLAY[lang.toLowerCase()] ?? lang,
+          count,
+        }))
+        .sort((a, b) => b.count - a.count);
+    }
+
+    // 3. Fallback: Recent submissions from profile
     if (!profile.data) return [];
     const counts = new Map<string, number>();
     for (const r of profile.data.recent) {
       if (!r.lang) continue;
       counts.set(r.lang, (counts.get(r.lang) ?? 0) + 1);
     }
-    const arr = Array.from(counts.entries())
-      .map(([lang, count]) => ({ lang, count, display: LANG_DISPLAY[lang] ?? lang }))
+    return Array.from(counts.entries())
+      .map(([lang, count]) => ({
+        lang,
+        display: LANG_DISPLAY[lang] ?? lang,
+        count,
+      }))
       .sort((a, b) => b.count - a.count);
-    return arr;
-  }, [profile.data]);
+  }, [profile.data, solvedHistory.data]);
 
-  if (!username || !profile.data) return null;
+  if (!username) return null;
 
   const total = langs.reduce((s, l) => s + l.count, 0);
 
@@ -62,7 +85,7 @@ export function LanguageBreakdown() {
           <Code2 className="h-4 w-4 text-primary" />
           languages
           <span className="text-muted-foreground text-xs font-normal ml-1">
-            {langs.length} used · {total} submissions
+            {langs.length} used · {total} solved
           </span>
         </CardTitle>
       </CardHeader>
@@ -71,8 +94,7 @@ export function LanguageBreakdown() {
           <div className="text-xs text-muted-foreground py-4 text-center space-y-1">
             <div>no language data available</div>
             <div className="text-[10px] text-muted-foreground/70">
-              recent submissions are hidden by your Leetcode privacy settings.
-              update them to see language breakdown.
+              sync your LeetCode extension to record language breakdown.
             </div>
           </div>
         ) : (
@@ -82,7 +104,7 @@ export function LanguageBreakdown() {
               return (
                 <li key={l.lang} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-foreground/90 truncate">
+                    <span className="text-foreground/90 truncate font-mono-num">
                       {l.display}
                     </span>
                     <span className="font-mono-num text-[10px] text-muted-foreground">

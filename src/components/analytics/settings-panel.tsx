@@ -12,7 +12,6 @@ import {
 import { SyncLogsPanel } from "./sync-logs-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -30,10 +29,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ThemePicker } from "@/components/theme-picker";
 import { THEMES } from "@/lib/themes";
+import { Input } from "@/components/ui/input";
 import {
   Database,
   Download,
-  ClipboardList,
   Radio,
   Code,
   Loader2,
@@ -43,6 +42,9 @@ import {
   Check,
   Trash2,
   Upload,
+  ShieldCheck,
+  ShieldAlert,
+  Edit2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -56,8 +58,40 @@ export function SettingsPanel() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(
     null
   );
-  const [pasteText, setPasteText] = useState("");
+  const [editingLeetcode, setEditingLeetcode] = useState(false);
+  const [newLeetcodeUser, setNewLeetcodeUser] = useState("");
+  const [savingLeetcode, setSavingLeetcode] = useState(false);
   const { toast } = useToast();
+
+  const onUpdateLeetcodeUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newLeetcodeUser.trim()) return;
+    setSavingLeetcode(true);
+    try {
+      const res = await fetch("/api/user/link-leetcode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leetcodeUsername: newLeetcodeUser.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to update username");
+      setUsername(data.leetcodeUsername);
+      setEditingLeetcode(false);
+      setNewLeetcodeUser("");
+      toast({
+        title: "LeetCode Username Verified",
+        description: `Your account is now locked to "${data.leetcodeUsername}". Extension sync is authorized.`,
+      });
+    } catch (e: any) {
+      toast({
+        title: "Update Failed",
+        description: e.message,
+        variant: "destructive",
+      });
+    } finally {
+      setSavingLeetcode(false);
+    }
+  };
 
   const onExport = async () => {
     if (!username) {
@@ -114,46 +148,6 @@ export function SettingsPanel() {
       });
     } finally {
       setProgress(null);
-    }
-  };
-
-  const onIngestPaste = async () => {
-    if (!username) {
-      toast({
-        title: "Set a username first",
-        variant: "destructive",
-      });
-      return;
-    }
-    // Parse comma/newline/space separated list of integers or slugs
-    const tokens = pasteText
-      .split(/[\s,;\n]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const ids = tokens
-      .map((t) => parseInt(t, 10))
-      .filter((n) => !isNaN(n));
-    if (ids.length === 0) {
-      toast({
-        title: "No valid IDs found",
-        description: "paste comma/space/newline separated problem IDs",
-        variant: "destructive",
-      });
-      return;
-    }
-    try {
-      const r = await ingest.mutateAsync({ username, ids });
-      toast({
-        title: `Ingested ${r.ingested} markers`,
-        description: `of ${r.requested} requested`,
-      });
-      setPasteText("");
-    } catch (e: any) {
-      toast({
-        title: "Ingest failed",
-        description: e?.message,
-        variant: "destructive",
-      });
     }
   };
 
@@ -282,111 +276,9 @@ export function SettingsPanel() {
           )}
           <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
             Fetches all free Leetcode problems with topic tags, caches to
-            SQLite. Refreshes the topic-tag counts so the suggestion engine
+            Supabase PostgreSQL. Refreshes the topic-tag counts so the suggestion engine
             knows what pool exists per topic. Runs ~5-10s with parallel batches.
           </p>
-        </CardContent>
-      </Card>
-
-      {/* Paste solved list (fallback) */}
-      <Card className="bg-card/40 border-border/60">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <ClipboardList className="h-4 w-4 text-primary" />
-            manually paste solved problem IDs
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 pt-0">
-          <Textarea
-            value={pasteText}
-            onChange={(e) => setPasteText(e.target.value)}
-            placeholder={"1, 2, 3, 5, 7\n11 14 15\n20\n..."}
-            className="font-mono-num text-xs min-h-24 bg-card/60"
-          />
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-[10px] text-muted-foreground font-mono-num">
-              comma / space / newline separated. Paste from Leetcode&apos;s
-              &quot;Accepted&quot; column or copy from your notes.
-            </div>
-            <Button
-              onClick={onIngestPaste}
-              disabled={ingest.isPending || !pasteText.trim()}
-              size="sm"
-              className="gap-2 font-mono-num shrink-0"
-            >
-              {ingest.isPending ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <ClipboardList className="h-3.5 w-3.5" />
-              )}
-              ingest
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Future extension */}
-      <Card className="bg-card/40 border-border/60 border-dashed">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <Code className="h-4 w-4 text-[var(--muted-foreground)]" />
-            future: browser extension
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 pt-0">
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Public scraping only sees the last ~20 accepted submissions. For a
-            full solved-problem history, a browser extension can push the list
-            to:
-          </p>
-          <pre className="bg-muted/30 border border-border/40 rounded p-2 text-[10px] font-mono-num overflow-x-auto">
-{`POST /api/ingest
-Content-Type: application/json
-
-{
-  "username": "${username || "your_username"}",
-  "source": "EXTENSION",
-  "problems": [1, 2, 3, 11, 14, ...]   // frontend IDs
-}`}
-          </pre>
-          <div className="flex flex-wrap gap-2 items-center text-[10px] font-mono-num text-muted-foreground">
-            <Badge variant="outline" className="gap-1">
-              <span className="text-[var(--muted-foreground)]">status:</span> endpoint
-              ready · extension TBD
-            </Badge>
-            <Badge variant="outline" className="gap-1">
-              <ExternalLink className="h-3 w-3" />
-              dedup: by userSyncId + problemSlug
-            </Badge>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* LLM hook status */}
-      <Card className="bg-card/40 border-border/60 border-dashed">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-sm font-mono-num">
-            <Code className="h-4 w-4 text-[var(--muted-foreground)]" />
-            future: LLM hints &amp; problem description
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 pt-0">
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            The describe-problem dialog (✨ on any suggestion card, or click a
-            problem title in the browser) already calls{" "}
-            <code className="text-foreground">GET /api/llm/hint?slug=…</code>{" "}
-            and renders the structure with cached Leetcode content + topic tags.
-            When an LLM API key is wired, implement POST to flip the output from
-            stub to AI-generated.
-          </p>
-          <pre className="bg-muted/30 border border-border/40 rounded p-2 text-[10px] font-mono-num overflow-x-auto">
-{`POST /api/llm/hint   // not yet implemented
-{
-  "slug": "two-sum",
-  "attempt": "function twoSum... user's WIP",
-  "depth": "summary" | "hint" | "solution"
-}`}
-          </pre>
         </CardContent>
       </Card>
 

@@ -55,7 +55,19 @@ export async function GET(req: NextRequest) {
   };
 
   // Build suggestions context (run the algorithm)
-  const problems = await db.problem.findMany({ where: { isPaidOnly: false } });
+  const problems = await db.problem.findMany({
+    where: { isPaidOnly: false },
+    select: {
+      id: true,
+      frontendId: true,
+      title: true,
+      titleSlug: true,
+      difficulty: true,
+      acRate: true,
+      isPaidOnly: true,
+      topicTagsJson: true,
+    },
+  });
   const parsed = problems.map(parseProblem);
   const solvedSlugs = new Set<string>();
   for (const m of user.solvedMarkers) solvedSlugs.add(m.problemSlug);
@@ -89,30 +101,68 @@ export async function GET(req: NextRequest) {
   });
 
   // Build mastery context
+  const MASTERY_PCT = 0.7;
+  const dailyTarget = 2;
   const topics = await db.topic.findMany({ where: { problemCount: { gt: 0 } } });
-  const masteryTopics = topics.map((t) => {
+  const topicsWithMastery = topics.map((t) => {
     const stat = user.topicStats.find((s) => s.topicSlug === t.slug);
     const solved = stat?.solvedCount ?? 0;
     const total = t.problemCount;
-    return { slug: t.slug, name: t.name, solved, total, level: stat?.level ?? null };
+    const masteryNeeded = Math.ceil(total * MASTERY_PCT);
+    const remaining = Math.max(0, masteryNeeded - solved);
+    const daysAtTarget = dailyTarget > 0 ? Math.ceil(remaining / dailyTarget) : null;
+    const masteryPct = total > 0 ? (solved / total) * 100 : 0;
+    const level: "novice" | "developing" | "proficient" | "mastered" =
+      masteryPct >= 70
+        ? "mastered"
+        : masteryPct >= 50
+        ? "proficient"
+        : masteryPct >= 30
+        ? "developing"
+        : "novice";
+    return {
+      slug: t.slug,
+      name: t.name,
+      level,
+      solved,
+      total,
+      masteryNeeded,
+      remaining,
+      daysAtTarget,
+      masteryPct: Math.round(masteryPct * 10) / 10,
+      leetcodeLevel: stat?.level ?? null,
+    };
   });
+
+  const totalProblemsAll = topics.reduce((s, t) => s + t.problemCount, 0);
+  const totalSolvedAll = topicsWithMastery.reduce((s, t) => s + Math.min(t.solved, t.total), 0);
+  const overallMasteryNeeded = Math.ceil(totalProblemsAll * MASTERY_PCT);
+  const overallRemaining = Math.max(0, overallMasteryNeeded - totalSolvedAll);
+  const overallDaysAtTarget = Math.ceil(overallRemaining / dailyTarget);
+  const overallPct = totalProblemsAll > 0 ? (totalSolvedAll / totalProblemsAll) * 100 : 0;
+
+  const mastered = topicsWithMastery.filter((t) => t.level === "mastered").length;
+  const proficient = topicsWithMastery.filter((t) => t.level === "proficient").length;
+  const developing = topicsWithMastery.filter((t) => t.level === "developing").length;
+  const novice = topicsWithMastery.filter((t) => t.level === "novice").length;
+
   const mastery = {
     username: user.username,
-    dailyTarget: 2,
-    masteryThreshold: 0.7,
-    topics: masteryTopics,
+    dailyTarget,
+    masteryThreshold: MASTERY_PCT,
+    topics: topicsWithMastery,
     overall: {
-      totalProblems: topics.reduce((s, t) => s + t.problemCount, 0),
-      totalSolved: masteryTopics.reduce((s, t) => s + Math.min(t.solved, t.total), 0),
-      masteryNeeded: Math.ceil(topics.reduce((s, t) => s + t.problemCount, 0) * 0.7),
-      remaining: 0,
-      daysAtTarget: 0,
-      masteryPct: 0,
-      mastered: 0,
-      proficient: 0,
-      developing: 0,
-      novice: 0,
-      totalTopics: topics.length,
+      totalProblems: totalProblemsAll,
+      totalSolved: totalSolvedAll,
+      masteryNeeded: overallMasteryNeeded,
+      remaining: overallRemaining,
+      daysAtTarget: overallDaysAtTarget,
+      masteryPct: Math.round(overallPct * 10) / 10,
+      mastered,
+      proficient,
+      developing,
+      novice,
+      totalTopics: topicsWithMastery.length,
     },
   };
 
@@ -133,16 +183,62 @@ export async function GET(req: NextRequest) {
 
   // Build the system prompt (for when LLM is wired)
   const systemPrompt = buildSystemPrompt(ctx);
+  const hasLLM = !!process.env.NVIDIA_API_KEY || (!!process.env.LLM_API_KEY && !!process.env.LLM_API_URL);
 
-  // Check if LLM API key is configured
-  const hasLLM = !!process.env.LLM_API_KEY && !!process.env.LLM_API_URL;
+  let response = generateStubResponse(ctx);
+  let aiReasoning: string | null = null;
+  let aiModelUsed = "stub";
 
-  let response;
   if (hasLLM) {
-    // TODO: call real LLM with systemPrompt
-    response = generateStubResponse(ctx);
-  } else {
-    response = generateStubResponse(ctx);
+    try {
+      const { createChatCompletion } = await import("@/lib/ai-client");
+      const aiResult = await createChatCompletion([
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: "Analyze my LeetCode performance data, weak spots, and topic distribution. Provide actionable recommendations and prioritized next problems. Return JSON with { insights: string[], suggestions: Array<{ slug: string, title: string, reason: string }> }.",
+        },
+      ], { max_tokens: 1200, temperature: 0.6, reasoning_effort: "low" });
+
+      aiReasoning = aiResult.reasoning ?? null;
+      aiModelUsed = aiResult.model;
+
+      if (aiResult.content) {
+        try {
+          const jsonMatch = aiResult.content.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            if (Array.isArray(parsed.insights) && parsed.insights.length > 0) {
+              response = {
+                ...response,
+                insights: parsed.insights.map((text: string, i: number) => ({
+                  category: `AI Observation #${i + 1}`,
+                  text,
+                  type: "observation" as const,
+                })),
+                source: "llm",
+              };
+            }
+          }
+        } catch {
+          // If pure text was returned, convert it into an AI insight card
+          response = {
+            ...response,
+            insights: [
+              {
+                category: "NVIDIA GPT-OSS Analysis",
+                text: aiResult.content,
+                type: "observation" as const,
+              },
+              ...response.insights,
+            ],
+            source: "llm",
+          };
+        }
+      }
+    } catch (e: any) {
+      console.warn("AI generation failed, falling back to heuristic stub:", e?.message);
+    }
   }
 
   // Log the LLM call
@@ -153,17 +249,18 @@ export async function GET(req: NextRequest) {
       kind: "LLM_HINT",
       status: "OK",
       durationMs: Date.now() - t0,
-      detail: `source=${response.source} insights=${response.insights.length} suggestions=${response.suggestions.length} promptChars=${systemPrompt.length}`,
+      detail: `source=${response.source} model=${aiModelUsed} promptChars=${systemPrompt.length}`,
     },
-  });
+  }).catch(() => {});
 
   return Response.json({
     ...response,
-    // Include the system prompt for debugging (so the user can see what would be sent)
+    reasoning: aiReasoning,
     _debug: {
       systemPromptLength: systemPrompt.length,
       systemPromptPreview: systemPrompt.slice(0, 500) + "...",
       hasLLMConfigured: hasLLM,
+      model: aiModelUsed,
     },
   });
 }

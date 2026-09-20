@@ -26,20 +26,20 @@ export function ContestPanel() {
   const profile = useProfile(username || undefined, !!username);
 
   const chartData = useMemo(() => {
-    if (!profile.data?.contestHistory) return [];
+    if (!profile.data?.contestHistory || !Array.isArray(profile.data.contestHistory)) return [];
     return profile.data.contestHistory.map((h: ContestHistoryEntry) => ({
-      date: fmtDate(h.contest.startTime),
-      rating: Math.round(h.rating),
-      ranking: h.ranking,
-      title: h.contest.title,
+      date: fmtDate(h.contest?.startTime ?? 0),
+      rating: Math.round(h.rating ?? 0),
+      ranking: h.ranking ?? 0,
+      title: h.contest?.title ?? "",
     }));
   }, [profile.data]);
 
   if (!username || !profile.data) return null;
 
   const ranking = profile.data.contestRanking;
-  if (!ranking || ranking.attendedContestsCount === 0) {
-    // No contests attended — don't show the panel at all
+  if (!ranking || !ranking.rating || !ranking.attendedContestsCount || ranking.attendedContestsCount === 0) {
+    // No contests attended or contest rating missing — don't show the panel
     return null;
   }
 
@@ -66,18 +66,18 @@ export function ContestPanel() {
       <CardContent className="space-y-3 pt-0">
         {/* Summary stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <ContestStat label="rating" value={ranking.rating.toFixed(0)} />
+          <ContestStat label="rating" value={typeof ranking.rating === "number" ? ranking.rating.toFixed(0) : "—"} />
           <ContestStat
             label="global rank"
-            value={`#${ranking.globalRanking.toLocaleString()}`}
+            value={ranking.globalRanking != null ? `#${ranking.globalRanking.toLocaleString()}` : "—"}
           />
           <ContestStat
             label="top %"
-            value={`${ranking.topPercentage.toFixed(2)}%`}
+            value={typeof ranking.topPercentage === "number" ? `${ranking.topPercentage.toFixed(2)}%` : "—"}
           />
           <ContestStat
             label="contests"
-            value={ranking.attendedContestsCount.toString()}
+            value={(ranking.attendedContestsCount ?? 0).toString()}
           />
         </div>
 

@@ -6,6 +6,7 @@ import { useProfile, useSuggestions } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Terminal, Github, Radio } from "lucide-react";
 import { ThemePicker } from "@/components/theme-picker";
+import { AuthModal } from "@/components/auth/auth-modal";
 
 export function Header() {
   const username = useAppStore((s) => s.username);
@@ -39,19 +40,11 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Auto-poll indicator */}
-          {autoPoll && username && (
-            <Badge variant="outline" className="hidden sm:flex gap-1.5 font-mono-num">
-              <Radio className="h-3 w-3 text-primary animate-pulse" />
-              <span className="text-muted-foreground">polling</span>
-              <span className="text-primary">5m</span>
-            </Badge>
-          )}
           {/* Suggestion count badge */}
           {suggestions.data && username && (
-            <Badge variant="outline" className="font-mono-num gap-1.5">
+            <Badge variant="outline" className="h-7 px-2.5 flex items-center font-mono-num gap-1.5 border-border/80 bg-card/60">
               <span className="text-muted-foreground">queued:</span>
-              <span className="text-primary">
+              <span className="text-primary font-medium">
                 {suggestions.data.stayInLane.length +
                   suggestions.data.fillGap.length +
                   suggestions.data.stretch.length}
@@ -59,10 +52,10 @@ export function Header() {
             </Badge>
           )}
           {profile.data && (
-            <Badge variant="outline" className="hidden md:flex font-mono-num gap-1.5">
-              <Github className="h-3 w-3 text-muted-foreground" />
+            <Badge variant="outline" className="h-7 px-2.5 hidden md:flex items-center font-mono-num gap-1.5 border-border/80 bg-card/60">
+              <Github className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span className="text-muted-foreground">rank:</span>
-              <span className="text-foreground">
+              <span className="text-foreground font-medium">
                 {profile.data.ranking?.toLocaleString() ?? "—"}
               </span>
             </Badge>
@@ -71,6 +64,9 @@ export function Header() {
           <div className="hidden sm:block">
             <ThemePicker compact />
           </div>
+
+          {/* User Auth Modal */}
+          <AuthModal />
         </div>
       </div>
     </header>

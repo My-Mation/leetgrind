@@ -4,12 +4,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useLLMInsights, useProfile, useLLMUpdate, type LLMInsight, type LLMSuggestion } from "@/lib/api";
+import { useLLMInsights, useLLMNextTopics, useProfile, useLLMUpdate, clearAICoachCache, type LLMInsight, type LLMSuggestion } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
 import {
   BrainCircuit, RefreshCw, Loader2, ArrowRight, AlertTriangle,
   CheckCircle2, Lightbulb, Target, Calendar, ListChecks,
-  ExternalLink, Sparkles, FolderTree,
+  ExternalLink, Sparkles, FolderTree, Compass,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { TopicTreeNode } from "@/lib/api";
@@ -26,7 +26,8 @@ const INSIGHT_ICON: Record<string, any> = {
 export function AIPage() {
   const username = useAppStore((s) => s.username);
   const profile = useProfile(username || undefined, !!username);
-  const insights = useLLMInsights(username || undefined);
+  const totalSolved = profile.data?.stats.total;
+  const insights = useLLMInsights(username || undefined, totalSolved);
   const llmUpdate = useLLMUpdate();
 
   // Check if data has changed since the last LLM response
@@ -55,6 +56,7 @@ export function AIPage() {
 
   const handleRefresh = async () => {
     if (!username) return;
+    clearAICoachCache(username);
     try {
       await llmUpdate.mutateAsync({
         username,
@@ -222,6 +224,9 @@ export function AIPage() {
             </Card>
           )}
 
+          {/* LLM Recommended Topics */}
+          <RecommendedTopicsCard totalSolved={totalSolved} />
+
           {/* AI-suggested problems */}
           {insights.data.suggestions.length > 0 && (
             <Card className="bg-card/40 border-border/60">
@@ -364,6 +369,73 @@ function AISuggestionCard({ s }: { s: LLMSuggestion }) {
         <span>{s.reason}</span>
       </div>
     </div>
+  );
+}
+
+function RecommendedTopicsCard({ totalSolved }: { totalSolved?: number }) {
+  const username = useAppStore((s) => s.username);
+  const setTab = useAppStore((s) => s.setTab);
+  const setPresetTopic = useAppStore((s) => s.setPresetTopic);
+  const nextTopics = useLLMNextTopics(username || undefined, totalSolved);
+
+  const handleTopicClick = (slug: string) => {
+    setPresetTopic(slug);
+    setTab("problems");
+  };
+
+  return (
+    <Card className="bg-card/40 border-border/60">
+      <CardContent className="p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Compass className="h-4 w-4 text-primary" />
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-mono-num">
+              LLM-Recommended Target Topics
+            </span>
+            {nextTopics.data && (
+              <Badge variant="outline" className="text-[9px] font-mono-num h-4 px-1.5">
+                {nextTopics.data.topics.length} recommended
+              </Badge>
+            )}
+          </div>
+          <span className="text-[10px] text-muted-foreground/70 font-mono-num">
+            click topic to view problem set
+          </span>
+        </div>
+
+        {nextTopics.isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+          </div>
+        ) : nextTopics.isError || !nextTopics.data || nextTopics.data.topics.length === 0 ? (
+          <div className="text-xs text-muted-foreground font-mono-num py-2 text-center">
+            No topic recommendations available at the moment.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {nextTopics.data.topics.map((t) => (
+              <button
+                key={t.slug}
+                onClick={() => handleTopicClick(t.slug)}
+                className="group flex flex-col justify-between p-3 rounded-lg border border-border/40 bg-card/60 hover:bg-muted/30 hover:border-primary/50 text-left transition-all space-y-2 cursor-pointer"
+              >
+                <div className="flex items-center justify-between w-full">
+                  <span className="font-semibold text-sm group-hover:text-primary transition-colors">
+                    {t.name}
+                  </span>
+                  <ExternalLink className="h-3.5 w-3.5 text-muted-foreground/50 group-hover:text-primary transition-colors shrink-0" />
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-snug line-clamp-2 font-mono-num">
+                  {t.reason}
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

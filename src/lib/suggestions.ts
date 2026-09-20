@@ -172,9 +172,12 @@ export function generateSuggestions(input: AlgoInput): SuggestionResult {
       ? topicStats.reduce((s, t) => s + t.solvedCount, 0) / topicStats.length
       : 0;
 
-  // Filter out: paid problems, already-solved, missing tags
-  const candidates = allProblems.filter(
+  // Filter out: paid problems and already-solved problems
+  const withTags = allProblems.filter(
     (p) => !p.isPaidOnly && !solvedSlugs.has(p.titleSlug) && p.topicTags.length > 0
+  );
+  const candidates = withTags.length > 0 ? withTags : allProblems.filter(
+    (p) => !p.isPaidOnly && !solvedSlugs.has(p.titleSlug)
   );
 
   const now = Date.now();
@@ -182,7 +185,9 @@ export function generateSuggestions(input: AlgoInput): SuggestionResult {
 
   for (const p of candidates) {
     // Aggregate stats for this problem's topics
-    const topicSolvedCounts = p.topicTags.map((t) => solvedByTopic.get(t.slug) ?? 0);
+    const topicSolvedCounts = p.topicTags.length > 0
+      ? p.topicTags.map((t) => solvedByTopic.get(t.slug) ?? 0)
+      : [0];
     const minTopicSolved = Math.min(...topicSolvedCounts);
     const avgTopicSolved = topicSolvedCounts.reduce((a, b) => a + b, 0) / topicSolvedCounts.length;
 
@@ -205,7 +210,7 @@ export function generateSuggestions(input: AlgoInput): SuggestionResult {
 
     // ---- Factor 2: difficultyProgress (0..20) ----
     // For the problem's *primary* topic (first tag), what difficulty is expected?
-    const primaryTopic = p.topicTags[0];
+    const primaryTopic = p.topicTags[0] ?? { slug: "algorithms", name: "Algorithms" };
     const topicSolvedCount = solvedByTopic.get(primaryTopic.slug) ?? 0;
     const expected = expectedDifficulty(
       topicSolvedCount,
@@ -455,7 +460,7 @@ export function generateSuggestions(input: AlgoInput): SuggestionResult {
 }
 
 // Helper: parse a Problem row's topicTagsJson string into a TopicTag[].
-export function parseProblem(p: Problem): ParsedProblem {
+export function parseProblem(p: any): ParsedProblem {
   let topicTags: TopicTag[] = [];
   try {
     topicTags = JSON.parse(p.topicTagsJson || "[]");
@@ -463,5 +468,5 @@ export function parseProblem(p: Problem): ParsedProblem {
     topicTags = [];
   }
   const { topicTagsJson, ...rest } = p;
-  return { ...rest, topicTags };
+  return { ...rest, topicTags } as ParsedProblem;
 }

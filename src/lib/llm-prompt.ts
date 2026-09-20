@@ -87,8 +87,17 @@ export function buildSystemPrompt(ctx: LLMContext): string {
         .join(", ")
     : "unknown";
 
+  const topRemainingTopics = mastery
+    ? mastery.topics
+        .filter((t) => t.remaining > 0)
+        .sort((a, b) => b.remaining - a.remaining)
+        .slice(0, 5)
+        .map((t) => `${t.name}: ${t.solved}/${t.total} solved (${t.remaining} more to master, ~${t.daysAtTarget ?? "?"}d)`)
+        .join(", ")
+    : "none";
+
   const masterySummary = mastery
-    ? `${mastery.overall.masteryPct}% overall mastery, ${mastery.overall.mastered}/${mastery.overall.totalTopics} topics mastered, estimated ${mastery.overall.daysAtTarget} days at ${mastery.dailyTarget}/day to master everything`
+    ? `${mastery.overall.masteryPct}% overall mastery (${mastery.overall.totalSolved}/${mastery.overall.totalProblems} topic-solves), ${mastery.overall.mastered} mastered, ${mastery.overall.proficient} proficient, ${mastery.overall.developing} developing, ${mastery.overall.novice} novice across ${mastery.overall.totalTopics} topics. ${mastery.overall.remaining} total solves needed for 70% threshold, estimated ${mastery.overall.daysAtTarget} days at ${mastery.dailyTarget} problems/day.\nTop topics needing work: ${topRemainingTopics}`
     : "mastery data unavailable";
 
   const algoSuggestions = suggestions

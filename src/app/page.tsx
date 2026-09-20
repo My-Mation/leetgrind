@@ -9,6 +9,7 @@ import { SettingsPanel } from "@/components/analytics/settings-panel";
 import { AchievementsPanel } from "@/components/analytics/achievements-panel";
 import { AIPage } from "@/components/analytics/ai-page";
 import { UsernameSyncBar } from "@/components/analytics/username-sync-bar";
+import { LeetcodeVerifyBanner } from "@/components/auth/leetcode-verify-banner";
 import { useAppStore } from "@/store/useAppStore";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Sparkles, LayoutDashboard, ListTree, Settings as SettingsIcon, Trophy, BrainCircuit } from "lucide-react";
@@ -22,6 +23,7 @@ export default function Home() {
     <>
       <Header />
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 md:px-6 py-6 space-y-6">
+        <LeetcodeVerifyBanner />
         <UsernameSyncBar />
         {username && (
           <Tabs
