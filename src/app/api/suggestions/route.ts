@@ -3,10 +3,33 @@
 
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { generateSuggestions, parseProblem } from "@/lib/suggestions";
+import {
+  generateSuggestions,
+  parseProblem,
+  type FocusMode,
+  type EnergyLevel,
+  type UserContext,
+} from "@/lib/suggestions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const VALID_MODES = new Set<FocusMode>(["interview-sprint", "weakness-repair", "daily-warmup"]);
+const VALID_ENERGY = new Set<EnergyLevel>(["low", "medium", "high"]);
+
+function parseContextParams(req: NextRequest): UserContext {
+  const sp = req.nextUrl.searchParams;
+  const rawMinutes = Number(sp.get("minutes"));
+  const rawDays = Number(sp.get("targetDays"));
+  const rawMode = sp.get("mode") as FocusMode | null;
+  const rawEnergy = sp.get("energy") as EnergyLevel | null;
+  return {
+    availableMinutes: Number.isFinite(rawMinutes) && rawMinutes > 0 ? Math.min(180, Math.max(10, rawMinutes)) : 45,
+    focusMode: rawMode && VALID_MODES.has(rawMode) ? rawMode : "interview-sprint",
+    energyLevel: rawEnergy && VALID_ENERGY.has(rawEnergy) ? rawEnergy : "medium",
+    targetDays: Number.isFinite(rawDays) && rawDays > 0 ? Math.min(365, Math.max(1, rawDays)) : 14,
+  };
+}
 
 export async function GET(req: NextRequest) {
   const t0 = Date.now();
@@ -14,11 +37,13 @@ export async function GET(req: NextRequest) {
   if (!username) {
     return Response.json({ error: "username required" }, { status: 400 });
   }
+  const context = parseContextParams(req);
+
   const user = await db.userSync.findUnique({
     where: { username },
     include: { topicStats: true, solvedMarkers: true },
   });
-  if (!user) {
+  if (!user && username !== "demo-candidate") {
     return Response.json({ error: "user not synced yet — run sync first" }, { status: 404 });
   }
 
@@ -27,6 +52,48 @@ export async function GET(req: NextRequest) {
     where: { isPaidOnly: false },
   });
   const parsed = problems.map(parseProblem);
+
+  if (!user) {
+    // Interactive demo persona backed by real DB problems
+    const demoSolvedByTopic = new Map<string, number>([
+      ["array", 18],
+      ["hash-table", 12],
+      ["two-pointers", 8],
+      ["dynamic-programming", 2],
+      ["graph", 3],
+      ["tree", 6],
+    ]);
+    const demoLastSolve = new Map<string, number>([
+      ["array", Date.now() - 2 * 86400_000],
+      ["hash-table", Date.now() - 3 * 86400_000],
+      ["dynamic-programming", Date.now() - 21 * 86400_000],
+      ["graph", Date.now() - 18 * 86400_000],
+    ]);
+    const demoTopicStats = Array.from(demoSolvedByTopic.entries()).map(([topicSlug, solvedCount]) => ({
+      id: topicSlug,
+      userSyncId: "demo",
+      topicSlug,
+      topicName: topicSlug.replace(/-/g, " "),
+      category: "INTERMEDIATE",
+      solvedCount,
+    }));
+    const demoResult = generateSuggestions({
+      allProblems: parsed,
+      topicStats: demoTopicStats as any,
+      solvedSlugs: new Set(["two-sum", "valid-parentheses", "best-time-to-buy-and-sell-stock"]),
+      solvedByTopic: demoSolvedByTopic,
+      lastSolveByTopic: demoLastSolve,
+      user: {
+        username: "demo-candidate",
+        totalSolved: 52,
+        easySolved: 28,
+        mediumSolved: 20,
+        hardSolved: 4,
+      },
+      context,
+    });
+    return Response.json(demoResult);
+  }
 
   // Build lookup maps
   const solvedByTopic = new Map<string, number>();
@@ -87,6 +154,7 @@ export async function GET(req: NextRequest) {
       mediumSolved: user.mediumSolved,
       hardSolved: user.hardSolved,
     },
+    context,
   });
 
   await db.syncLog.create({

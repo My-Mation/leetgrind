@@ -58,7 +58,21 @@ function ClusterHeader({
 
 export function SuggestionsPanel() {
   const username = useAppStore((s) => s.username);
-  const suggestions = useSuggestions(username || undefined);
+  const availableMinutes = useAppStore((s) => s.availableMinutes);
+  const setAvailableMinutes = useAppStore((s) => s.setAvailableMinutes);
+  const focusMode = useAppStore((s) => s.focusMode);
+  const setFocusMode = useAppStore((s) => s.setFocusMode);
+  const energyLevel = useAppStore((s) => s.energyLevel);
+  const setEnergyLevel = useAppStore((s) => s.setEnergyLevel);
+  const targetDays = useAppStore((s) => s.targetDays);
+  const setTargetDays = useAppStore((s) => s.setTargetDays);
+
+  const suggestions = useSuggestions(username || undefined, {
+    availableMinutes,
+    focusMode,
+    energyLevel,
+    targetDays,
+  });
   const [showExplain, setShowExplain] = useState(false);
 
   if (!username) {
@@ -101,6 +115,95 @@ export function SuggestionsPanel() {
 
   return (
     <div className="space-y-6">
+      {/* Live Context Decision Controls */}
+      <Card className="bg-card/50 border-primary/20">
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2 font-mono-num text-xs font-semibold">
+              <BrainCircuit className="h-4 w-4 text-primary" />
+              <span>Today&apos;s Coaching Context</span>
+              {d.meta.contextSummary && (
+                <Badge variant="secondary" className="text-[10px] font-mono-num">
+                  {d.meta.contextSummary}
+                </Badge>
+              )}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-mono-num text-muted-foreground uppercase">Time Budget</div>
+              <div className="flex flex-wrap gap-1">
+                {[15, 30, 45, 60, 90].map((m) => (
+                  <Button
+                    key={m}
+                    size="sm"
+                    variant={availableMinutes === m ? "default" : "outline"}
+                    className="h-7 px-2 text-[11px] font-mono-num"
+                    onClick={() => setAvailableMinutes(m)}
+                  >
+                    {m}m
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-mono-num text-muted-foreground uppercase">Focus Mode</div>
+              <div className="flex flex-wrap gap-1">
+                {(
+                  [
+                    ["interview-sprint", "Sprint"],
+                    ["weakness-repair", "Repair Gaps"],
+                    ["daily-warmup", "Warmup"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <Button
+                    key={id}
+                    size="sm"
+                    variant={focusMode === id ? "default" : "outline"}
+                    className="h-7 px-2 text-[11px] font-mono-num"
+                    onClick={() => setFocusMode(id)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-mono-num text-muted-foreground uppercase">Energy Level</div>
+              <div className="flex flex-wrap gap-1">
+                {(["low", "medium", "high"] as const).map((lvl) => (
+                  <Button
+                    key={lvl}
+                    size="sm"
+                    variant={energyLevel === lvl ? "default" : "outline"}
+                    className="h-7 px-2 text-[11px] font-mono-num capitalize"
+                    onClick={() => setEnergyLevel(lvl)}
+                  >
+                    {lvl}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-mono-num text-muted-foreground uppercase">Interview In</div>
+              <div className="flex flex-wrap gap-1">
+                {[7, 14, 30].map((days) => (
+                  <Button
+                    key={days}
+                    size="sm"
+                    variant={targetDays === days ? "default" : "outline"}
+                    className="h-7 px-2 text-[11px] font-mono-num"
+                    onClick={() => setTargetDays(days)}
+                  >
+                    {days}d
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Slim meta header */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap text-[10px] font-mono-num text-muted-foreground">

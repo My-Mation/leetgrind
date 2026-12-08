@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEFAULT_THEME_ID } from "@/lib/themes";
+import type { FocusMode, EnergyLevel } from "@/lib/suggestions";
 
 export type TabId = "overview" | "suggestions" | "problems" | "achievements" | "ai" | "settings";
 
@@ -36,6 +37,15 @@ interface AppState {
   setOnboardingComplete: (v: boolean) => void;
   userProfile: UserProfile | null;
   setUserProfile: (p: UserProfile) => void;
+  // Live Assistant Context
+  availableMinutes: number;
+  setAvailableMinutes: (m: number) => void;
+  focusMode: FocusMode;
+  setFocusMode: (m: FocusMode) => void;
+  energyLevel: EnergyLevel;
+  setEnergyLevel: (e: EnergyLevel) => void;
+  targetDays: number;
+  setTargetDays: (d: number) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -58,6 +68,14 @@ export const useAppStore = create<AppState>()(
       setOnboardingComplete: (v) => set({ onboardingComplete: v }),
       userProfile: null,
       setUserProfile: (p) => set({ userProfile: p }),
+      availableMinutes: 45,
+      setAvailableMinutes: (m) => set({ availableMinutes: m }),
+      focusMode: "interview-sprint",
+      setFocusMode: (m) => set({ focusMode: m }),
+      energyLevel: "medium",
+      setEnergyLevel: (e) => set({ energyLevel: e }),
+      targetDays: 14,
+      setTargetDays: (d) => set({ targetDays: Math.max(1, Math.min(365, d)) }),
     }),
     {
       name: "leetgrid-store",
@@ -68,6 +86,10 @@ export const useAppStore = create<AppState>()(
         dailyTarget: s.dailyTarget,
         onboardingComplete: s.onboardingComplete,
         userProfile: s.userProfile,
+        availableMinutes: s.availableMinutes,
+        focusMode: s.focusMode,
+        energyLevel: s.energyLevel,
+        targetDays: s.targetDays,
       }),
     }
   )

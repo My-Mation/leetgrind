@@ -132,9 +132,17 @@ export function SuggestionCard({ s }: { s: Suggestion }) {
           </div>
         )}
 
-        {/* Rationale — single line, ellipsis */}
-        <div className="text-[10px] text-muted-foreground/80 leading-snug font-mono-num line-clamp-1">
-          {s.rationale}
+        {/* Why this recommendation */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-[9px] font-mono-num uppercase text-primary/80">
+            <span>Why this?</span>
+            {s.estimatedMinutes && <span>~{s.estimatedMinutes}m est.</span>}
+          </div>
+          <div className="text-[10px] text-muted-foreground/90 leading-snug font-mono-num line-clamp-2">
+            {(s.decisionReasons && s.decisionReasons.length > 0
+              ? s.decisionReasons.slice(0, 2).join(" · ")
+              : s.rationale)}
+          </div>
         </div>
 
         {/* Score breakdown — expandable on click */}

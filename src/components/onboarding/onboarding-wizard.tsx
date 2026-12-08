@@ -69,9 +69,15 @@ export function OnboardingWizard() {
   const [difficultyFocus, setDifficultyFocus] = useState("");
   const [syncing, setSyncing] = useState(false);
 
-  const { setUsername, setDailyTarget: storeDailyTarget, setOnboardingComplete, setUserProfile } = useAppStore();
+  const { setUsername, setDailyTarget: storeDailyTarget, setOnboardingComplete, setUserProfile, setTab } = useAppStore();
   const syncProfile = useSyncProfile();
   const { toast } = useToast();
+
+  const handleTryDemo = () => {
+    setUsername("demo-candidate");
+    setTab("suggestions");
+    setOnboardingComplete(true);
+  };
 
   const canProceed = () => {
     switch (step) {
@@ -190,7 +196,17 @@ export function OnboardingWizard() {
         </div>
 
         {/* Navigation */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
+          {step === 0 && (
+            <Button
+              variant="outline"
+              onClick={handleTryDemo}
+              className="gap-2 font-mono-num text-xs"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              Try Demo (No Signup)
+            </Button>
+          )}
           {step > 0 && (
             <Button variant="ghost" onClick={back} className="gap-2 font-mono-num text-xs">
               <ArrowLeft className="h-3.5 w-3.5" />

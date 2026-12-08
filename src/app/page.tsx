@@ -16,6 +16,7 @@ import { Sparkles, LayoutDashboard, ListTree, Settings as SettingsIcon, Trophy, 
 
 export default function Home() {
   const username = useAppStore((s) => s.username);
+  const setUsername = useAppStore((s) => s.setUsername);
   const tab = useAppStore((s) => s.tab);
   const setTab = useAppStore((s) => s.setTab);
 
@@ -25,6 +26,30 @@ export default function Home() {
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 md:px-6 py-6 space-y-6">
         <LeetcodeVerifyBanner />
         <UsernameSyncBar />
+        {!username && (
+          <div className="rounded-lg border border-primary/30 bg-card/50 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h1 className="text-lg font-semibold flex items-center gap-2">
+                <BrainCircuit className="h-5 w-5 text-primary" />
+                Context-Aware DSA &amp; Interview Prep Coach
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Sync a LeetCode username above, or launch the interactive demo to test live context-based recommendations (time budget, energy level, focus mode, and interview deadline).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setUsername("demo-candidate");
+                setTab("suggestions");
+              }}
+              className="shrink-0 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              <Sparkles className="h-4 w-4" />
+              Try Demo Assistant
+            </button>
+          </div>
+        )}
         {username && (
           <Tabs
             value={tab}

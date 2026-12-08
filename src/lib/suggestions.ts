@@ -27,6 +27,16 @@ export interface ParsedProblem extends Omit<Problem, "topicTagsJson"> {
   topicTags: TopicTag[];
 }
 
+export type FocusMode = "interview-sprint" | "weakness-repair" | "daily-warmup";
+export type EnergyLevel = "low" | "medium" | "high";
+
+export interface UserContext {
+  availableMinutes?: number;
+  focusMode?: FocusMode;
+  energyLevel?: EnergyLevel;
+  targetDays?: number;
+}
+
 export interface ScoreBreakdown {
   topicGap: number;
   difficultyProgress: number;
@@ -34,6 +44,7 @@ export interface ScoreBreakdown {
   prerequisite: number;
   acceptanceRate: number;
   freshness: number;
+  contextBonus?: number;
 }
 
 export interface Suggestion {
@@ -47,6 +58,8 @@ export interface Suggestion {
   scoreBreakdown: ScoreBreakdown;
   cluster: "stayInLane" | "fillGap" | "stretch";
   rationale: string;
+  decisionReasons: string[];
+  estimatedMinutes: number;
   url: string;
 }
 
@@ -61,6 +74,7 @@ export interface SuggestionResult {
     topicsTouched: number;
     generatedAt: string;
     durationMs: number;
+    contextSummary: string;
   };
 }
 
@@ -152,6 +166,85 @@ export interface AlgoInput {
     mediumSolved: number;
     hardSolved: number;
   };
+  context?: UserContext;
+}
+
+const ESTIMATED_MINUTES_BY_DIFF: Record<string, number> = {
+  EASY: 15,
+  MEDIUM: 30,
+  HARD: 50,
+};
+
+function computeContextBonus(
+  difficulty: string,
+  topicGap: number,
+  spacedRepetition: number,
+  prerequisite: number,
+  context: Required<UserContext>
+): { bonus: number; reasons: string[]; estimatedMinutes: number } {
+  const estimatedMinutes = ESTIMATED_MINUTES_BY_DIFF[difficulty] ?? 30;
+  let bonus = 0;
+  const reasons: string[] = [];
+
+  // 1. Time-budget fit
+  if (estimatedMinutes <= context.availableMinutes) {
+    bonus += 6;
+    reasons.push(`Fits ${context.availableMinutes}m budget (~${estimatedMinutes}m est.)`);
+  } else {
+    bonus -= 14;
+    reasons.push(`Over ${context.availableMinutes}m budget (~${estimatedMinutes}m est.)`);
+  }
+
+  // 2. Energy-level fit
+  if (context.energyLevel === "low") {
+    if (difficulty === "EASY") {
+      bonus += 8;
+      reasons.push("Low energy match: builds momentum with Easy");
+    } else if (difficulty === "HARD") {
+      bonus -= 14;
+      reasons.push("Deprioritized for low energy session");
+    }
+  } else if (context.energyLevel === "medium") {
+    if (difficulty === "MEDIUM") {
+      bonus += 6;
+      reasons.push("Matches medium energy focus");
+    }
+  } else if (context.energyLevel === "high") {
+    if (difficulty === "HARD") {
+      bonus += 9;
+      reasons.push("High energy match: tackles Hard stretch");
+    } else if (difficulty === "MEDIUM") {
+      bonus += 4;
+    }
+  }
+
+  // 3. Focus mode & interview urgency
+  if (context.focusMode === "weakness-repair") {
+    const gapBoost = Math.round(topicGap * 0.25);
+    bonus += gapBoost;
+    if (gapBoost >= 5) reasons.push("Weakness-repair boost for low-mastery topic");
+  } else if (context.focusMode === "interview-sprint") {
+    const urgent = context.targetDays <= 14;
+    if (difficulty === "MEDIUM" && prerequisite >= 10) {
+      bonus += urgent ? 10 : 6;
+      reasons.push(
+        urgent
+          ? `Urgent sprint (${context.targetDays}d left): high-yield Medium`
+          : "Interview sprint: high-yield Medium"
+      );
+    }
+  } else if (context.focusMode === "daily-warmup") {
+    const reviewBoost = Math.round(spacedRepetition * 0.3);
+    bonus += reviewBoost;
+    if (difficulty !== "HARD") bonus += 3;
+    if (reviewBoost >= 3) reasons.push("Warmup priority: spaced-repetition refresh");
+  }
+
+  return {
+    bonus: clamp(bonus, -20, 20),
+    reasons,
+    estimatedMinutes,
+  };
 }
 
 export function generateSuggestions(input: AlgoInput): SuggestionResult {
@@ -163,7 +256,15 @@ export function generateSuggestions(input: AlgoInput): SuggestionResult {
     solvedByTopic,
     lastSolveByTopic,
     user,
+    context,
   } = input;
+
+  const activeContext: Required<UserContext> = {
+    availableMinutes: context?.availableMinutes ?? 45,
+    focusMode: context?.focusMode ?? "interview-sprint",
+    energyLevel: context?.energyLevel ?? "medium",
+    targetDays: context?.targetDays ?? 30,
+  };
 
   // Compute global topic stats
   const maxSolved = Math.max(1, ...topicStats.map((t) => t.solvedCount));
@@ -307,13 +408,26 @@ export function generateSuggestions(input: AlgoInput): SuggestionResult {
     }
     freshness = clamp(freshness, 0, 10);
 
-    const score =
+    const { bonus: contextBonus, reasons: contextReasons, estimatedMinutes } =
+      computeContextBonus(
+        p.difficulty,
+        topicGap,
+        spacedRepetition,
+        prerequisite,
+        activeContext
+      );
+
+    const score = clamp(
       topicGap +
-      difficultyProgress +
-      spacedRepetition +
-      prerequisite +
-      acceptanceRate +
-      freshness;
+        difficultyProgress +
+        spacedRepetition +
+        prerequisite +
+        acceptanceRate +
+        freshness +
+        contextBonus,
+      0,
+      120
+    );
 
     // Build rationale string
     const rationaleBits: string[] = [];
@@ -324,6 +438,8 @@ export function generateSuggestions(input: AlgoInput): SuggestionResult {
     if (prerequisite >= 15 && prereqs?.length) rationaleBits.push(`all prereqs met (${prereqs.join(", ")})`);
     else if (prereqs?.length && prerequisite < 15) rationaleBits.push(`${prereqs.length - Math.round(prerequisite / 15 * prereqs.length)} of ${prereqs.length} prereqs unmet`);
     if (acceptanceRate >= 8) rationaleBits.push(`healthy ac-rate ${ar.toFixed(0)}%`);
+
+    const decisionReasons = [...contextReasons, ...rationaleBits];
 
     scored.push({
       slug: p.titleSlug,
@@ -340,9 +456,12 @@ export function generateSuggestions(input: AlgoInput): SuggestionResult {
         prerequisite,
         acceptanceRate,
         freshness,
+        contextBonus,
       },
       cluster: "fillGap", // placeholder; assigned below
-      rationale: rationaleBits.join(" · ") || "general fit",
+      rationale: decisionReasons.join(" · ") || "general fit",
+      decisionReasons,
+      estimatedMinutes,
       url: `https://leetcode.com/problems/${p.titleSlug}/`,
     });
   }
@@ -455,6 +574,7 @@ export function generateSuggestions(input: AlgoInput): SuggestionResult {
       topicsTouched: topicStats.length,
       generatedAt: new Date().toISOString(),
       durationMs: Date.now() - t0,
+      contextSummary: `Mode: ${activeContext.focusMode} · Budget: ${activeContext.availableMinutes}m · Energy: ${activeContext.energyLevel} · Target: ${activeContext.targetDays}d`,
     },
   };
 }

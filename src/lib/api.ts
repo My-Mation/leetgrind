@@ -57,6 +57,7 @@ export interface ScoreBreakdown {
   prerequisite: number;
   acceptanceRate: number;
   freshness: number;
+  contextBonus?: number;
 }
 export interface Suggestion {
   slug: string;
@@ -69,6 +70,8 @@ export interface Suggestion {
   scoreBreakdown: ScoreBreakdown;
   cluster: "stayInLane" | "fillGap" | "stretch";
   rationale: string;
+  decisionReasons?: string[];
+  estimatedMinutes?: number;
   url: string;
 }
 export interface SuggestionResult {
@@ -82,6 +85,7 @@ export interface SuggestionResult {
     topicsTouched: number;
     generatedAt: string;
     durationMs: number;
+    contextSummary?: string;
   };
 }
 
@@ -150,12 +154,32 @@ export function useSyncProfile() {
   });
 }
 
-export function useSuggestions(username: string | undefined) {
+export function useSuggestions(
+  username: string | undefined,
+  context?: {
+    availableMinutes?: number;
+    focusMode?: string;
+    energyLevel?: string;
+    targetDays?: number;
+  }
+) {
   return useQuery({
-    queryKey: ["suggestions", username],
+    queryKey: [
+      "suggestions",
+      username,
+      context?.availableMinutes,
+      context?.focusMode,
+      context?.energyLevel,
+      context?.targetDays,
+    ],
     queryFn: async () => {
       if (!username) throw new Error("no username");
-      const r = await fetch(`/api/suggestions?username=${encodeURIComponent(username)}`);
+      const params = new URLSearchParams({ username });
+      if (context?.availableMinutes) params.set("minutes", String(context.availableMinutes));
+      if (context?.focusMode) params.set("mode", context.focusMode);
+      if (context?.energyLevel) params.set("energy", context.energyLevel);
+      if (context?.targetDays) params.set("targetDays", String(context.targetDays));
+      const r = await fetch(`/api/suggestions?${params.toString()}`);
       if (!r.ok) throw new Error((await r.json()).error ?? "suggestions failed");
       return (await r.json()) as SuggestionResult;
     },
