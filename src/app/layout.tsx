@@ -17,11 +17,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "leetgrid — Leetcode analytics & next-problem engine",
+  title: "LeetGrind — Context-Aware DSA & Interview Prep Coach",
   description:
-    "Dev-tool dashboard for your Leetcode profile. See topic coverage, get scored next-problem suggestions, and track what to solve next.",
-  keywords: ["Leetcode", "analytics", "algorithm", "next problem", "topics"],
-  authors: [{ name: "leetgrid" }],
+    "Adaptive technical interview prep assistant. Analyzes your solved history, estimates per-topic mastery, and recommends next problems and study plans.",
+  keywords: ["LeetCode", "interview prep", "DSA coach", "adaptive learning", "algorithm"],
+  authors: [{ name: "LeetGrind" }],
 };
 
 export default function RootLayout({

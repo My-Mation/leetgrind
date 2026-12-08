@@ -1,6 +1,32 @@
-# LeetGrind
+# LeetGrind — Context-Aware DSA & Interview Prep Coach
 
-A full-stack LeetCode analytics dashboard built with Next.js, Prisma, and PostgreSQL. Track your solving progress, get AI-powered coaching insights, mastery estimates, and personalized problem recommendations — all from a single beautiful interface.
+A full-stack, context-aware technical interview preparation assistant built with Next.js, Prisma, and PostgreSQL. It analyzes your solved problem history, estimates per-topic mastery, and dynamically recommends what to study and solve next.
+
+## Chosen Vertical & Persona
+
+- **Vertical:** Technical Interview Preparation & Algorithmic Problem Solving
+- **Persona:** **Personal DSA & Interview Prep Coach** — an adaptive assistant that tailors study plans, topic priorities, and next-problem recommendations to the user's current skill profile, weak areas, and target goals.
+
+## Approach & Decision Logic
+
+1. **Multi-Factor Problem Scoring:** Ranks candidate problems using weighted signals across three modes:
+   - *Stay-in-Lane:* Reinforces partially mastered topics at an appropriate difficulty.
+   - *Fill-Gap:* Targets underrepresented or weak topics relative to interview frequency.
+   - *Stretch:* Introduces harder problems once topic mastery crosses threshold tiers.
+2. **Mastery Estimation:** Computes per-topic mastery percentages, tier classifications (`novice` → `mastered`), and days-to-target projections from solved history and recent activity.
+3. **LLM-Powered AI Coach:** Synthesizes strengths, weaknesses, and a prioritized study plan using an OpenAI-compatible / NVIDIA NIM endpoint (`NVIDIA_API_KEY` / `LLM_API_KEY`), with graceful fallback when no key is configured.
+
+## How It Works
+
+1. **Data Ingestion:** Users sync their solved problems (manually, via profile import, or optionally using the companion browser extension `leetcode-extension`).
+2. **Context Engine:** Next.js API routes (`/api/llm/insights`, `/api/llm/next-topics`, `/api/llm/update`) aggregate solved history, topic coverage, and goals from PostgreSQL via Prisma.
+3. **Adaptive UI:** The dashboard surfaces the AI Coach, recommended next topics, scored problem suggestions, and a goal tracker.
+
+## Assumptions & Limitations
+
+- Requires a PostgreSQL database (`DATABASE_URL`) and optional LLM API key (`NVIDIA_API_KEY` or `LLM_API_KEY`) for live AI coaching.
+- The companion browser extension (`leetcode-extension`) is optional and lives in a separate repository; the web app functions standalone.
+- Problem recommendations rely on accurate topic/difficulty metadata and user-synced solve history.
 
 ## Features
 

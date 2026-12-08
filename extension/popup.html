@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="head">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="brand-name">LeetGrid <em>auto-sync</em></span>
+    </div>
+    <span id="dot" class="dot off" title="sync status"></span>
+  </header>
+
+  <main>
+    <!-- Supabase Auth Section -->
+    <section class="auth-box">
+      <div id="authLoggedOut">
+        <div class="row split">
+          <span class="label">LeetGrid Account</span>
+          <button id="toggleAuthForm" class="btn ghost">sign in</button>
+        </div>
+        <div id="authForm" class="auth-form hidden-field">
+          <input id="authEmail" type="email" placeholder="email@example.com" spellcheck="false" autocomplete="off" />
+          <input id="authPassword" type="password" placeholder="password" autocomplete="off" />
+          <div class="row">
+            <button id="btnAuthLogin" class="btn primary">login</button>
+            <button id="btnAuthSignup" class="btn ghost">register</button>
+          </div>
+          <div id="authMsg" class="hint"></div>
+        </div>
+      </div>
+
+      <div id="authLoggedIn" class="hidden-field">
+        <div class="row split">
+          <span class="user-badge" id="authUserEmail">user@example.com</span>
+          <button id="btnAuthLogout" class="btn ghost">sign out</button>
+        </div>
+      </div>
+    </section>
+
+    <label class="field">
+      <span class="label">LeetGrid Dashboard URL</span>
+      <input id="url" type="url" placeholder="http://localhost:3000" spellcheck="false" autocomplete="off" />
+    </label>
+
+    <div class="field">
+      <label class="label" for="username">LeetCode username</label>
+      <div class="row">
+        <input id="username" type="text" placeholder="auto-detected" spellcheck="false" autocomplete="off" />
+        <button id="detect" class="btn ghost" title="Detect from an open LeetCode tab">detect</button>
+      </div>
+      <div id="uhint" class="hint"></div>
+    </div>
+
+    <div class="row split">
+      <span class="label">Auto-sync</span>
+      <label class="switch" for="autosync">
+        <input type="checkbox" id="autosync" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <button id="syncNow" class="btn primary">sync now</button>
+
+    <section class="stats">
+      <div class="stat"><span class="k">last sync</span><span class="v" id="lastSync">&mdash;</span></div>
+      <div class="stat"><span class="k">problems synced</span><span class="v" id="count">&mdash;</span></div>
+      <div class="stat wide"><span class="k">languages</span><span class="v" id="langs">&mdash;</span></div>
+      <div class="stat wide"><span class="k">status</span><span class="v" id="status">idle</span></div>
+    </section>
+  </main>
+
+  <footer>leetcode.com &rarr; <a id="dest" href="#" target="_blank" rel="noreferrer">localhost:3000</a></footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

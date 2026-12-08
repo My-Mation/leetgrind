@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "LeetGrid Auto-Sync",
+  "short_name": "LeetGrid",
+  "version": "1.0.0",
+  "description": "Automatically sync your LeetCode solved problems, languages, and submission stats to your analytics dashboard.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "cookies"
+  ],
+  "host_permissions": [
+    "https://leetcode.com/*",
+    "https://*.supabase.co/*",
+    "http://localhost:3000/*",
+    "http://127.0.0.1:3000/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://leetcode.com/*"],
+      "js": ["intercept.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://leetcode.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LeetGrid Auto-Sync",
+    "default_icon": {
+      "16": "icons/16.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "leetgrid-autosync@debargha.dev",
+      "strict_min_version": "109.0"
+    }
+  }
+}

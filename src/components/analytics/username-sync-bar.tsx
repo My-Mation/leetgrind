@@ -72,6 +72,16 @@ export function UsernameSyncBar() {
           )}
           {username ? "Re-sync" : "Sync"}
         </Button>
+        <Button variant="outline" asChild className="gap-2 font-mono-num">
+          <a
+            href="/leetgrind-extension.zip"
+            download="leetgrind-extension.zip"
+            aria-label="Download browser extension"
+            title="Download, unzip, and Load Unpacked in chrome://extensions"
+          >
+            Get Extension
+          </a>
+        </Button>
       </div>
 
       {/* Status badges */}
