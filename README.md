@@ -28,6 +28,20 @@ A full-stack, context-aware technical interview preparation assistant built with
 - The companion browser extension (`leetcode-extension`) is optional and lives in a separate repository; the web app functions standalone.
 - Problem recommendations rely on accurate topic/difficulty metadata and user-synced solve history.
 
+## Testing
+
+Unit tests cover the multi-factor problem scoring engine and metadata parsing (`tests/suggestions.test.ts`) using Vitest (`pnpm test`), with CI running on every push to `main`.
+
+## Security
+
+- Secrets are injected via environment variables (`.env.example` provided; `.env` is gitignored).
+- Security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`) are configured in `next.config.ts`.
+- Docker container runs as a non-root `nextjs` user.
+
+## Accessibility
+
+- Semantic HTML landmarks, keyboard-navigable controls, and `aria-label` attributes on interactive inputs and action buttons.
+
 ## Features
 
 - **Dashboard Overview** — Total solved, difficulty breakdown, streak, active days, contest ranking
