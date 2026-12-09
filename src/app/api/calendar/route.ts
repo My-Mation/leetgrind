@@ -18,6 +18,7 @@
 
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { DEMO_USERNAME, getDemoCalendar } from "@/lib/demo-profile";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export async function GET(req: NextRequest) {
     where: { username },
     include: { solvedMarkers: { select: { solvedAt: true, source: true } } },
   });
+  if (!user && username === DEMO_USERNAME) return Response.json(getDemoCalendar(days));
   if (!user) return Response.json({ error: "not synced" }, { status: 404 });
 
   // Parse the official Leetcode submission calendar

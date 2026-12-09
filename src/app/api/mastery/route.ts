@@ -13,6 +13,7 @@
 
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { DEMO_USERNAME, getDemoMastery } from "@/lib/demo-profile";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export async function GET(req: NextRequest) {
     where: { username },
     include: { topicStats: true },
   });
+  if (!user && username === DEMO_USERNAME) return Response.json(getDemoMastery(dailyTarget));
   if (!user) return Response.json({ error: "not synced" }, { status: 404 });
 
   // Auto-backfill topic stats from solved problems if user has none

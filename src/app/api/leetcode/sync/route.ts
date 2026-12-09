@@ -14,6 +14,7 @@
 
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { DEMO_PROFILE, DEMO_USERNAME } from "@/lib/demo-profile";
 import {
   fetchMatchedUser,
   fetchRecentSubmissions,
@@ -240,6 +241,7 @@ export async function GET(req: NextRequest) {
     where: { username },
     include: { topicStats: true },
   });
+  if (!user && username === DEMO_USERNAME) return Response.json(DEMO_PROFILE);
   if (!user) return Response.json({ error: "not synced yet" }, { status: 404 });
   return Response.json({
     username: user.username,

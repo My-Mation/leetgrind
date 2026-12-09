@@ -69,7 +69,10 @@ User Context (Time / Energy / Mode / Deadline) + Solved History
 
 ## Testing
 
-- Unit tests in [tests/suggestions.test.ts](tests/suggestions.test.ts) validate metadata parsing, solved/paid filtering, time-budget & low-energy penalties, urgent interview-sprint boosts, and `decisionReasons` generation via Vitest (`pnpm test`).
+- **12 unit tests across 3 test suites** run via Vitest (`pnpm test`):
+  - [tests/suggestions.test.ts](tests/suggestions.test.ts): multi-factor scoring, solved/paid filtering, time-budget & energy penalties, urgent sprint weighting, and `decisionReasons`.
+  - [tests/llm-coach.test.ts](tests/llm-coach.test.ts): LLM context prompt builder (`buildSystemPrompt`, `buildUpdatePrompt`) and deterministic coach fallback (`generateStubResponse`).
+  - [tests/demo-profile.test.ts](tests/demo-profile.test.ts): interactive demo profile, mastery tier calculations, and activity calendar bounds.
 - GitHub Actions CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs `pnpm test` automatically on every push to `main`.
 
 ## Security

@@ -16,8 +16,8 @@ export function ScoreBreakdown({ b }: { b: ScoreBreakdown }) {
   return (
     <div className="space-y-1.5 pt-1 border-t border-border/40 mt-1">
       {FACTORS.map((f) => {
-        const v = b[f.key];
-        const pct = (v / f.max) * 100;
+        const v = b[f.key] ?? 0;
+        const pct = Math.max(0, Math.min(100, (v / f.max) * 100));
         // color: green for high, amber mid, red low (low means weak factor)
         const color =
           pct >= 70
@@ -42,9 +42,8 @@ export function ScoreBreakdown({ b }: { b: ScoreBreakdown }) {
         );
       })}
       <div className="text-[9px] text-muted-foreground/60 pt-1 leading-snug">
-        hover a factor in the source to see what it measures. weights:
-        topicGap × 0.30, difficulty × 0.20, spaced-rep × 0.15, prereq × 0.15,
-        accept × 0.10, freshness × 0.10.
+        Weights: topicGap × 0.30, difficulty × 0.20, spaced-rep × 0.15, prereq × 0.15,
+        accept × 0.10, freshness × 0.10{typeof b.contextBonus === "number" ? `, context bonus: ${b.contextBonus >= 0 ? "+" : ""}${b.contextBonus}` : ""}.
       </div>
     </div>
   );

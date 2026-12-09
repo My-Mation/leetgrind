@@ -51,10 +51,10 @@ interface AppState {
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
-      username: "",
+      username: "demo-candidate",
       setUsername: (u) => set({ username: u.trim() }),
       clearUsername: () => set({ username: "" }),
-      tab: "overview",
+      tab: "suggestions",
       setTab: (t) => set({ tab: t }),
       autoPoll: true,
       setAutoPoll: (b) => set({ autoPoll: b }),
@@ -64,7 +64,7 @@ export const useAppStore = create<AppState>()(
       setDailyTarget: (n) => set({ dailyTarget: Math.max(1, Math.min(20, n)) }),
       presetTopic: null,
       setPresetTopic: (t) => set({ presetTopic: t }),
-      onboardingComplete: false,
+      onboardingComplete: true,
       setOnboardingComplete: (v) => set({ onboardingComplete: v }),
       userProfile: null,
       setUserProfile: (p) => set({ userProfile: p }),

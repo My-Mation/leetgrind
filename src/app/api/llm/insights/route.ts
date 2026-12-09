@@ -12,6 +12,7 @@ import { fetchMatchedUser, fetchRecentSubmissions } from "@/lib/leetcode";
 import { generateSuggestions, parseProblem } from "@/lib/suggestions";
 import { buildSystemPrompt, type LLMContext } from "@/lib/llm-prompt";
 import { generateStubResponse } from "@/lib/llm-stub";
+import { DEMO_PROFILE, DEMO_USERNAME, getDemoMastery, getDemoCalendar } from "@/lib/demo-profile";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,6 +27,39 @@ export async function GET(req: NextRequest) {
     where: { username },
     include: { topicStats: true, solvedMarkers: true },
   });
+  if (!user && username === DEMO_USERNAME) {
+    const demoProblems = await db.problem.findMany({ where: { isPaidOnly: false } });
+    const parsedDemo = demoProblems.map(parseProblem);
+    const demoSolvedByTopic = new Map(DEMO_PROFILE.topicBadges.map((t) => [t.slug, t.problemsSolved]));
+    const demoSuggestions = generateSuggestions({
+      allProblems: parsedDemo,
+      topicStats: DEMO_PROFILE.topicBadges.map((t) => ({
+        id: t.slug,
+        userSyncId: "demo",
+        topicSlug: t.slug,
+        topicName: t.tagName,
+        category: t.level,
+        solvedCount: t.problemsSolved,
+      })) as any,
+      solvedSlugs: new Set(["two-sum", "valid-parentheses"]),
+      solvedByTopic: demoSolvedByTopic,
+      lastSolveByTopic: new Map([["dynamic-programming", Date.now() - 21 * 86400_000]]),
+      user: {
+        username: DEMO_USERNAME,
+        totalSolved: DEMO_PROFILE.stats.total,
+        easySolved: DEMO_PROFILE.stats.easy,
+        mediumSolved: DEMO_PROFILE.stats.medium,
+        hardSolved: DEMO_PROFILE.stats.hard,
+      },
+    });
+    const demoCtx: LLMContext = {
+      profile: DEMO_PROFILE as any,
+      suggestions: demoSuggestions,
+      mastery: getDemoMastery(2) as any,
+      calendar: getDemoCalendar(365),
+    };
+    return Response.json(generateStubResponse(demoCtx));
+  }
   if (!user) return Response.json({ error: "not synced" }, { status: 404 });
 
   // Build profile context

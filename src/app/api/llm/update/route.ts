@@ -98,13 +98,22 @@ export async function POST(req: NextRequest) {
   // Build the update prompt
   const updatePrompt = buildUpdatePrompt(ctx, event as any);
 
-  const hasLLM = !!process.env.LLM_API_KEY && !!process.env.LLM_API_URL;
-  let response;
-  if (hasLLM) {
-    // TODO: call real LLM with updatePrompt
-    response = generateStubResponse(ctx);
-  } else {
-    response = generateStubResponse(ctx);
+  const hasLLM = !!process.env.NVIDIA_API_KEY || (!!process.env.LLM_API_KEY && !!process.env.LLM_API_URL);
+  let response = generateStubResponse(ctx);
+  if (hasLLM && updatePrompt) {
+    try {
+      const { createChatCompletion } = await import("@/lib/ai-client");
+      const completion = await createChatCompletion([
+        { role: "system", content: "You are a concise DSA interview prep coach. Summarize next action in JSON matching the coaching schema." },
+        { role: "user", content: updatePrompt },
+      ], { max_tokens: 800, temperature: 0.4 });
+      const parsed = JSON.parse(completion.content);
+      if (parsed && typeof parsed === "object") {
+        response = { ...response, ...parsed, source: "llm" };
+      }
+    } catch {
+      // Fall back to deterministic coach summary if upstream LLM returns non-JSON or times out
+    }
   }
 
   await db.syncLog.create({
