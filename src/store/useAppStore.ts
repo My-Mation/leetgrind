@@ -51,7 +51,7 @@ interface AppState {
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
-      username: "demo-candidate",
+      username: "My_Mation",
       setUsername: (u) => set({ username: u.trim() }),
       clearUsername: () => set({ username: "" }),
       tab: "suggestions",
@@ -66,7 +66,16 @@ export const useAppStore = create<AppState>()(
       setPresetTopic: (t) => set({ presetTopic: t }),
       onboardingComplete: true,
       setOnboardingComplete: (v) => set({ onboardingComplete: v }),
-      userProfile: null,
+      userProfile: {
+        name: "Debargha Sarkar",
+        email: "debarghasarkar175@gmail.com",
+        googleLoggedIn: true,
+        primaryGoal: "interview",
+        timeline: "3m",
+        difficultyFocus: "balanced",
+        focusTopics: [],
+        experienceLevel: "intermediate",
+      },
       setUserProfile: (p) => set({ userProfile: p }),
       availableMinutes: 45,
       setAvailableMinutes: (m) => set({ availableMinutes: m }),
